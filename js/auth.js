@@ -5,7 +5,11 @@
 
 import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
 import { 
-  getAuth, 
+  getAuth,
+  initializeAuth,
+  browserLocalPersistence,
+  indexedDBLocalPersistence,
+  setPersistence,
   createUserWithEmailAndPassword, 
   signInWithEmailAndPassword, 
   signOut, 
@@ -31,8 +35,81 @@ export const firebaseConfig = {
 };
 
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-const auth = getAuth(app);
+let auth;
+try {
+  auth = initializeAuth(app, {
+    persistence: [browserLocalPersistence, indexedDBLocalPersistence]
+  });
+} catch (e) {
+  auth = getAuth(app);
+  setPersistence(auth, browserLocalPersistence).catch(() => {});
+}
 const db = getFirestore(app);
+
+// Durable Session Persistence Helpers (localStorage + 365-day cookie fallback)
+const SESSION_KEY = 'athyx_auth_session';
+const SESSION_COOKIE = 'athyx_session';
+
+function setSessionCookie(value) {
+  try {
+    const maxAge = 60 * 60 * 24 * 365; // 1 year
+    const secure = location.protocol === 'https:' ? '; Secure' : '';
+    document.cookie = `${SESSION_COOKIE}=${encodeURIComponent(value)}; path=/; max-age=${maxAge}; SameSite=Lax${secure}`;
+  } catch (e) {}
+}
+
+function getSessionCookie() {
+  try {
+    const match = document.cookie.match(new RegExp('(?:^|; )' + SESSION_COOKIE + '=([^;]*)'));
+    return match ? decodeURIComponent(match[1]) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function clearSessionCookie() {
+  try {
+    document.cookie = `${SESSION_COOKIE}=; path=/; max-age=0; SameSite=Lax`;
+  } catch (e) {}
+}
+
+function saveSession(username, uid = '', email = '') {
+  const cleanUser = (username || 'Member').trim() || 'Member';
+  const payload = { username: cleanUser, uid: uid || '', email: email || '', signedInAt: Date.now() };
+  try {
+    localStorage.setItem('athyx_user', cleanUser);
+    localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+  } catch (e) {}
+  setSessionCookie(cleanUser);
+}
+
+function readSavedSession() {
+  try {
+    const raw = localStorage.getItem(SESSION_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.username) return parsed;
+    }
+  } catch (e) {}
+  try {
+    const legacy = localStorage.getItem('athyx_user');
+    if (legacy) return { username: legacy, uid: '', email: '' };
+  } catch (e) {}
+  const fromCookie = getSessionCookie();
+  if (fromCookie) {
+    try { localStorage.setItem('athyx_user', fromCookie); } catch (e) {}
+    return { username: fromCookie, uid: '', email: '' };
+  }
+  return null;
+}
+
+function clearSavedSession() {
+  try {
+    localStorage.removeItem('athyx_user');
+    localStorage.removeItem(SESSION_KEY);
+  } catch (e) {}
+  clearSessionCookie();
+}
 
 // Helper: Persistent Device ID (Required by firestore.rules validOwnProfile)
 function getOrCreateDeviceId() {
@@ -54,6 +131,7 @@ function usernameToEmail(username) {
 // State
 let isSignUpMode = false;
 let currentUser = null;
+let explicitLogout = false;
 
 // DOM Elements
 let gatewayOverlay = null;
@@ -181,20 +259,23 @@ async function handleFormSubmit(e) {
         return;
       }
 
-      // 2. Create user in Firebase Auth
+      // 2. Ensure persistent local storage before creating account
+      await setPersistence(auth, browserLocalPersistence).catch(() => {});
+
+      // 3. Create user in Firebase Auth
       const userCred = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCred.user;
 
-      // 3. Update Auth Profile Display Name
+      // 4. Update Auth Profile Display Name
       await updateProfile(user, { displayName: rawUsername });
 
-      // 4. Register in Firestore usernames collection
+      // 5. Register in Firestore usernames collection
       await setDoc(usernameDocRef, {
         uid: user.uid,
         email: email
       });
 
-      // 5. Register user profile in Firestore users collection
+      // 6. Register user profile in Firestore users collection
       const deviceId = getOrCreateDeviceId();
       await setDoc(doc(db, 'users', user.uid), {
         nickname: rawUsername,
@@ -204,7 +285,9 @@ async function handleFormSubmit(e) {
         deviceId: deviceId
       });
 
-      localStorage.setItem('athyx_user', rawUsername);
+      explicitLogout = false;
+      saveSession(rawUsername, user.uid, user.email || email);
+      unlockGateway(user);
       console.log('[Athyx Auth] Successfully created account for:', rawUsername);
 
     } catch (err) {
@@ -226,10 +309,13 @@ async function handleFormSubmit(e) {
   } else {
     // --- LOG IN FLOW ---
     try {
+      await setPersistence(auth, browserLocalPersistence).catch(() => {});
       const userCred = await signInWithEmailAndPassword(auth, email, password);
       const user = userCred.user;
       const username = user.displayName || rawUsername;
-      localStorage.setItem('athyx_user', username);
+      explicitLogout = false;
+      saveSession(username, user.uid, user.email || email);
+      unlockGateway(user);
       console.log('[Athyx Auth] Logged in as:', username);
 
     } catch (err) {
@@ -251,8 +337,9 @@ async function handleFormSubmit(e) {
 // Unlock UI when authenticated
 function unlockGateway(user) {
   currentUser = user;
-  const username = user?.displayName || localStorage.getItem('athyx_user') || 'Member';
-  localStorage.setItem('athyx_user', username);
+  const saved = readSavedSession();
+  const username = user?.displayName || saved?.username || 'Member';
+  saveSession(username, user?.uid || saved?.uid || '', user?.email || saved?.email || '');
   document.documentElement.classList.add('auth-session-present');
 
   // Smoothly unlock and hide gateway overlay
@@ -289,7 +376,7 @@ function unlockGateway(user) {
 // Lock UI when not authenticated
 function lockGateway() {
   currentUser = null;
-  localStorage.removeItem('athyx_user');
+  clearSavedSession();
   document.documentElement.classList.remove('auth-session-present');
   if (gatewayOverlay) {
     gatewayOverlay.classList.remove('unlocked');
@@ -305,13 +392,15 @@ function lockGateway() {
 
 // Sign out
 export async function logOutUser() {
+  explicitLogout = true;
   try {
-    localStorage.removeItem('athyx_user');
+    clearSavedSession();
     document.documentElement.classList.remove('auth-session-present');
     await signOut(auth);
-    lockGateway();
   } catch (err) {
     console.error('[Athyx Auth] Sign out error:', err);
+  } finally {
+    lockGateway();
   }
 }
 
@@ -376,16 +465,45 @@ export function initAuth() {
     }
   });
 
-  // Listen to Firebase Auth state
-  onAuthStateChanged(auth, (user) => {
-    if (user) {
-      console.log('[Athyx Auth] Session detected:', user.uid, user.displayName);
-      unlockGateway(user);
-    } else {
-      console.log('[Athyx Auth] No active session. Gateway locked.');
-      lockGateway();
-    }
-  });
+  // Immediately restore saved session UI before Firebase finishes hydrating
+  const initialSaved = readSavedSession();
+  if (initialSaved && !explicitLogout) {
+    unlockGateway({
+      displayName: initialSaved.username,
+      uid: initialSaved.uid,
+      email: initialSaved.email
+    });
+  }
+
+  // Listen to Firebase Auth state (wait for initial persistence hydration first)
+  const startAuthListener = () => {
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        explicitLogout = false;
+        console.log('[Athyx Auth] Session detected:', user.uid, user.displayName);
+        unlockGateway(user);
+      } else {
+        const saved = readSavedSession();
+        if (!explicitLogout && saved) {
+          console.log('[Athyx Auth] Preserving saved session across reload:', saved.username);
+          unlockGateway({
+            displayName: saved.username,
+            uid: saved.uid,
+            email: saved.email
+          });
+        } else {
+          console.log('[Athyx Auth] No active session. Gateway locked.');
+          lockGateway();
+        }
+      }
+    });
+  };
+
+  if (typeof auth.authStateReady === 'function') {
+    auth.authStateReady().then(startAuthListener).catch(startAuthListener);
+  } else {
+    startAuthListener();
+  }
 }
 
 // Auto-run when DOM is ready

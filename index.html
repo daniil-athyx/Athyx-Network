@@ -22,7 +22,15 @@
 
     // Instant Auth Pre-check: Hide auth gateway immediately before paint if already authenticated
     try {
-      if (localStorage.getItem("athyx_user")) {
+      let savedUser = localStorage.getItem("athyx_user");
+      if (!savedUser) {
+        const m = document.cookie.match(/(?:^|; )athyx_session=([^;]*)/);
+        if (m && m[1]) {
+          savedUser = decodeURIComponent(m[1]);
+          localStorage.setItem("athyx_user", savedUser);
+        }
+      }
+      if (savedUser) {
         document.documentElement.classList.add("auth-session-present");
       }
     } catch (e) { }
@@ -38,7 +46,7 @@
   <link rel="stylesheet" href="auth.css?v=1">
   <script src="js/themes.js?v=6"></script>
   <script src="js/cdn-config.js?v=1"></script>
-  <script type="module" src="js/auth.js?v=1"></script>
+  <script type="module" src="js/auth.js?v=2"></script>
 
   <!-- Scramjet and BareMux Proxy Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
@@ -2559,7 +2567,7 @@
        ========================================================================== */
     function initSchoolDisguise() {
       try {
-        if (localStorage.getItem("athyx_user")) {
+        if (localStorage.getItem("athyx_user") || document.documentElement.classList.contains("auth-session-present")) {
           const disguise = document.getElementById("school-disguise-site");
           if (disguise) {
             disguise.classList.add("unlocked");

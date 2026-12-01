@@ -1545,8 +1545,6 @@
         placeholder="ath://home">
       <button id="devtools-btn" title="Developer Tools"><i class="fa-solid fa-code"></i></button>
       <button id="wisp-settings-btn" title="Proxy Settings"><i class="fa-solid fa-cog"></i></button>
-      <button id="open-new-window-btn" title="Open in New Window"><i
-          class="fa-solid fa-arrow-up-right-from-square"></i></button>
       <div class="user-profile-wrapper" id="user-profile-wrapper">
         <button id="user-profile-btn" class="nav-user-btn" title="Account">
           <div class="user-avatar-dot"></div>
@@ -2372,13 +2370,6 @@
         addressBar.blur();
       }
     });
-
-    document.getElementById("open-new-window-btn").onclick = () => {
-      const activeTab = getActiveTab();
-      if (activeTab && activeTab.frame.src) {
-        window.open(activeTab.frame.src, "_blank");
-      }
-    };
 
     document.getElementById("devtools-btn").onclick = () => {
       const activeTab = getActiveTab();

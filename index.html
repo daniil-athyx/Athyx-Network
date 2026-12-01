@@ -44,11 +44,9 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link rel="stylesheet" href="themes.css?v=6">
   <link rel="stylesheet" href="auth.css?v=1">
-  <link rel="stylesheet" href="chat.css?v=1">
   <script src="js/themes.js?v=6"></script>
   <script src="js/cdn-config.js?v=1"></script>
   <script type="module" src="js/auth.js?v=2"></script>
-  <script type="module" src="js/chat.js?v=1"></script>
 
   <!-- Scramjet and BareMux Proxy Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
@@ -1606,10 +1604,9 @@
       <i class="fa-solid fa-music"></i>
       <span>Music</span>
     </button>
-    <button class="dock-item" id="dock-chat-btn" data-tab="chat" title="Global Chat">
+    <button class="dock-item" data-tab="chat" onclick="navigateRoute('ath://chat')" title="Chat">
       <i class="fa-solid fa-comments"></i>
       <span>Chat</span>
-      <span class="chat-unread-badge" id="chat-unread-badge"></span>
     </button>
     <div class="dock-separator"></div>
     <button class="dock-item" data-tab="settings" onclick="navigateRoute('ath://settings')" title="Settings">
@@ -1617,61 +1614,6 @@
       <span>Settings</span>
     </button>
   </div>
-
-  <!-- Global Firebase Chat Drawer (Left Side — Persists Across All Tabs) -->
-  <aside class="athyx-chat-drawer" id="athyx-chat-drawer" aria-label="Athyx Global Chat">
-    <div class="chat-drawer-header">
-      <div class="chat-header-left">
-        <div class="chat-header-icon"><i class="fa-solid fa-comments"></i></div>
-        <div class="chat-header-titles">
-          <div class="chat-header-title">Athyx Chat</div>
-          <div class="chat-header-sub">
-            <span class="chat-live-dot"></span>
-            <span id="athyx-chat-online-sub">1 user online</span>
-          </div>
-        </div>
-      </div>
-      <button type="button" class="chat-close-btn" id="athyx-chat-close" title="Close Chat">
-        <i class="fa-solid fa-xmark"></i>
-      </button>
-    </div>
-
-    <div class="chat-messages-list" id="athyx-chat-messages">
-      <div class="chat-empty-state">
-        <i class="fa-regular fa-comments"></i>
-        <span>Connecting to Athyx Chat...</span>
-      </div>
-    </div>
-
-    <div class="chat-composer-wrap">
-      <div class="chat-status-banner" id="athyx-chat-status"></div>
-      <form class="chat-composer-form" id="athyx-chat-form" autocomplete="off">
-        <div class="chat-input-box">
-          <input type="text" class="chat-input" id="athyx-chat-input" maxlength="100"
-            placeholder="Message Athyx Chat..." autocomplete="off" />
-          <span class="chat-char-count" id="athyx-chat-char-count">0/100</span>
-        </div>
-        <button type="submit" class="chat-send-btn" id="athyx-chat-send" title="Send">
-          <i class="fa-solid fa-paper-plane"></i>
-        </button>
-      </form>
-    </div>
-  </aside>
-
-  <!-- Custom Right-Side Online Users Line / Rail (Persists Across All Tabs) -->
-  <aside class="athyx-online-rail" id="athyx-online-rail" aria-label="Online Users">
-    <div class="online-rail-header" title="Online Users">
-      <div class="online-count-pill" id="athyx-online-count">1</div>
-      <span class="online-rail-title">Online Users</span>
-    </div>
-    <div class="online-rail-list" id="athyx-online-list"></div>
-    <div class="online-rail-footer">
-      <button type="button" class="online-rail-toggle-btn" id="athyx-online-toggle" title="Hide / Show Online Rail">
-        <i class="fa-solid fa-chevron-right"></i>
-        <span class="online-rail-toggle-label">Hide</span>
-      </button>
-    </div>
-  </aside>
 
   <!-- Bottom Dock Glow Indicator -->
   <div class="dock-glow-indicator" id="dockGlowIndicator" aria-hidden="true">
@@ -1769,6 +1711,12 @@
         src: 'pages/music.html',
         title: 'Music',
         icon: 'fa-music'
+      },
+      'ath://chat': {
+        key: 'chat',
+        src: 'pages/chat.html',
+        title: 'Chat',
+        icon: 'fa-comments'
       },
       'ath://settings': {
         key: 'settings',

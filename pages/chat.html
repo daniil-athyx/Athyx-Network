@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Athyx Chat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="../themes.css?v=6">
+  <script src="../js/themes.js?v=6"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--bg, #000000);
+      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1.25px, transparent 1.25px);
+      background-size: 22px 22px;
+      background-attachment: fixed;
+      color: var(--text-main, #ffffff);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    }
+
+    .chat-page-shell {
+      height: 100vh;
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 20px 24px 24px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 260px;
+      gap: 18px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Shared Athyx Glass Card */
+    .chat-panel,
+    .online-panel {
+      background: var(--surface, rgba(255, 255, 255, 0.04));
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+      border-radius: 18px;
+      box-shadow: var(--shadow-soft, 0 18px 45px rgba(0, 0, 0, 0.5));
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* Chat Header */
+    .panel-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+      background: rgba(255, 255, 255, 0.02);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .panel-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .panel-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: var(--accent-dim, rgba(255, 255, 255, 0.12));
+      border: 1px solid var(--border-hover, rgba(255, 255, 255, 0.2));
+      color: var(--accent, #ffffff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      flex-shrink: 0;
+    }
+
+    .panel-title {
+      font-family: "Outfit", sans-serif;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-main, #ffffff);
+      line-height: 1.2;
+    }
+
+    .panel-sub {
+      font-size: 12px;
+      color: var(--text-muted, #a1a1aa);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 2px;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.85);
+      display: inline-block;
+    }
+
+    .user-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--surface-hover, rgba(255, 255, 255, 0.07));
+      border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-main, #ffffff);
+    }
+
+    /* Messages Feed */
+    .messages-feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+    }
+
+    .messages-feed::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .messages-feed::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 99px;
+    }
+
+    .empty-state {
+      margin: auto;
+      text-align: center;
+      color: var(--text-muted, #a1a1aa);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 32px 16px;
+    }
+
+    .empty-state i {
+      font-size: 30px;
+      opacity: 0.45;
+    }
+
+    .empty-state span {
+      font-size: 14px;
+    }
+
+    .msg-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .msg-row:hover {
+      background: var(--surface-hover, rgba(255, 255, 255, 0.07));
+    }
+
+    .msg-row.own {
+      background: var(--accent-dim, rgba(255, 255, 255, 0.1));
+      border-color: var(--border-hover, rgba(255, 255, 255, 0.2));
+    }
+
+    .msg-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--surface-active, rgba(255, 255, 255, 0.14));
+      border: 1px solid var(--border-hover, rgba(255, 255, 255, 0.2));
+      color: var(--text-main, #ffffff);
+      font-weight: 800;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      text-transform: uppercase;
+    }
+
+    .msg-row.own .msg-avatar {
+      background: var(--accent, #ffffff);
+      color: var(--accent-text, #000000);
+      border-color: var(--accent, #ffffff);
+    }
+
+    .msg-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .msg-meta {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      margin-bottom: 4px;
+    }
+
+    .msg-author {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text-main, #ffffff);
+    }
+
+    .msg-time {
+      font-size: 11px;
+      color: var(--text-dim, #71717a);
+    }
+
+    .msg-text {
+      font-size: 14px;
+      line-height: 1.48;
+      color: rgba(255, 255, 255, 0.92);
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+      user-select: text;
+    }
+
+    /* Composer */
+    .composer-area {
+      padding: 14px 18px;
+      border-top: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+      background: rgba(255, 255, 255, 0.02);
+      flex-shrink: 0;
+    }
+
+    .status-banner {
+      display: none;
+      margin-bottom: 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+
+    .status-banner.visible {
+      display: block;
+    }
+
+    .composer-form {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .composer-input-wrap {
+      flex: 1;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .composer-input {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+      border-radius: 12px;
+      padding: 12px 54px 12px 16px;
+      color: var(--text-main, #ffffff);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .composer-input:focus {
+      border-color: var(--accent, #ffffff);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .composer-input::placeholder {
+      color: var(--text-dim, #71717a);
+    }
+
+    .char-count {
+      position: absolute;
+      right: 12px;
+      font-size: 11px;
+      color: var(--text-dim, #71717a);
+      pointer-events: none;
+    }
+
+    .send-btn {
+      height: 44px;
+      padding: 0 20px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent, #ffffff);
+      color: var(--accent-text, #000000);
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.15s ease;
+    }
+
+    .send-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px var(--accent-glow, rgba(255, 255, 255, 0.25));
+    }
+
+    .send-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Right Online Users Sidebar (Only on Chat Page) */
+    .online-header {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .online-title {
+      font-family: "Outfit", sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main, #ffffff);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .online-badge {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.14);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      color: #4ade80;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .online-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+    }
+
+    .online-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      transition: background-color 0.15s ease;
+    }
+
+    .online-item:hover {
+      background: var(--surface-hover, rgba(255, 255, 255, 0.07));
+    }
+
+    .online-avatar-wrap {
+      position: relative;
+      width: 30px;
+      height: 30px;
+      flex-shrink: 0;
+    }
+
+    .online-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--surface-active, rgba(255, 255, 255, 0.14));
+      border: 1px solid var(--border-hover, rgba(255, 255, 255, 0.2));
+      color: var(--text-main, #ffffff);
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-transform: uppercase;
+    }
+
+    .online-item.self .online-avatar {
+      background: var(--accent, #ffffff);
+      color: var(--accent-text, #000000);
+      border-color: var(--accent, #ffffff);
+    }
+
+    .online-dot {
+      position: absolute;
+      bottom: -1px;
+      right: -1px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #22c55e;
+      border: 2px solid #0b0b0e;
+      box-shadow: 0 0 6px rgba(34, 197, 94, 0.85);
+    }
+
+    .online-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .online-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main, #ffffff);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .online-status {
+      font-size: 11px;
+      color: #4ade80;
+    }
+
+    @media (max-width: 820px) {
+      .chat-page-shell {
+        grid-template-columns: 1fr;
+        padding: 12px;
+      }
+
+      .online-panel {
+        display: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="chat-page-shell">
+    <!-- Main Global Chat Area -->
+    <section class="chat-panel" aria-label="Athyx Global Chat">
+      <header class="panel-header">
+        <div class="panel-title-wrap">
+          <div class="panel-icon"><i class="fa-solid fa-comments"></i></div>
+          <div>
+            <div class="panel-title">Athyx Chat</div>
+            <div class="panel-sub">
+              <span class="live-dot"></span>
+              <span id="headerOnlineText">1 user online</span>
+            </div>
+          </div>
+        </div>
+        <div class="user-chip">
+          <span class="live-dot"></span>
+          <span id="currentUserBadge">Member</span>
+        </div>
+      </header>
+
+      <div class="messages-feed" id="messagesFeed">
+        <div class="empty-state">
+          <i class="fa-regular fa-comments"></i>
+          <span>Loading messages...</span>
+        </div>
+      </div>
+
+      <div class="composer-area">
+        <div class="status-banner" id="statusBanner"></div>
+        <form class="composer-form" id="chatForm" autocomplete="off">
+          <div class="composer-input-wrap">
+            <input type="text" class="composer-input" id="chatInput" maxlength="100"
+              placeholder="Message Athyx Chat..." autocomplete="off" />
+            <span class="char-count" id="charCount">0/100</span>
+          </div>
+          <button type="submit" class="send-btn" id="sendBtn">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span>Send</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Online Users Sidebar (Only on Chat Page) -->
+    <aside class="online-panel" aria-label="Online Users">
+      <div class="online-header">
+        <div class="online-title">
+          <span class="live-dot"></span>
+          <span>Online Users</span>
+        </div>
+        <span class="online-badge" id="onlineCountBadge">1</span>
+      </div>
+      <div class="online-list" id="onlineList"></div>
+    </aside>
+  </div>
+
+  <script src="../js/particle.js"></script>
+  <script type="module">
+    import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
+    import {
+      getAuth,
+      initializeAuth,
+      browserLocalPersistence,
+      indexedDBLocalPersistence,
+      setPersistence,
+      onAuthStateChanged
+    } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      doc,
+      getDoc,
+      setDoc,
+      updateDoc,
+      query,
+      orderBy,
+      limit,
+      where,
+      onSnapshot,
+      serverTimestamp,
+      Timestamp
+    } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+    import { firebaseConfig } from './chat-config.js';
+
+    const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+    let auth;
+    try {
+      auth = initializeAuth(app, {
+        persistence: [browserLocalPersistence, indexedDBLocalPersistence]
+      });
+    } catch (e) {
+      auth = getAuth(app);
+      setPersistence(auth, browserLocalPersistence).catch(() => {});
+    }
+    const db = getFirestore(app);
+
+    const messagesFeed = document.getElementById('messagesFeed');
+    const chatForm = document.getElementById('chatForm');
+    const chatInput = document.getElementById('chatInput');
+    const sendBtn = document.getElementById('sendBtn');
+    const charCount = document.getElementById('charCount');
+    const statusBanner = document.getElementById('statusBanner');
+    const onlineList = document.getElementById('onlineList');
+    const onlineCountBadge = document.getElementById('onlineCountBadge');
+    const headerOnlineText = document.getElementById('headerOnlineText');
+    const currentUserBadge = document.getElementById('currentUserBadge');
+
+    let currentAuthUser = null;
+    let heartbeatTimer = null;
+    const onlineUsersMap = new Map();
+    const presenceUsersMap = new Map();
+    const ONLINE_WINDOW_MS = 3 * 60 * 1000;
+
+    function getDeviceId() {
+      let id = localStorage.getItem('athyx_device_id');
+      if (!id || id.length < 5) {
+        id = 'dev_' + (crypto.randomUUID ? crypto.randomUUID() : (Math.random().toString(36).slice(2, 12) + Date.now().toString(36)));
+        try { localStorage.setItem('athyx_device_id', id); } catch (e) {}
+      }
+      return id;
+    }
+
+    function getDisplayUsername() {
+      const raw =
+        currentAuthUser?.displayName ||
+        localStorage.getItem('athyx_user') ||
+        (currentAuthUser?.email ? currentAuthUser.email.split('@')[0] : '') ||
+        'Member';
+      return raw.trim().replace(/\s+/g, '_').slice(0, 20) || 'Member';
+    }
+
+    function showError(msg) {
+      statusBanner.textContent = msg;
+      statusBanner.classList.add('visible');
+      clearTimeout(showError._t);
+      showError._t = setTimeout(() => statusBanner.classList.remove('visible'), 4500);
+    }
+
+    function formatTime(ts) {
+      try {
+        const d = ts?.toDate ? ts.toDate() : (ts ? new Date(ts) : new Date());
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      } catch (e) {
+        return '';
+      }
+    }
+
+    function renderMessages(docs) {
+      const wasAtBottom =
+        messagesFeed.scrollHeight - messagesFeed.scrollTop - messagesFeed.clientHeight < 80;
+      const items = docs.slice().reverse();
+
+      if (items.length === 0) {
+        messagesFeed.innerHTML = `
+          <div class="empty-state">
+            <i class="fa-regular fa-comments"></i>
+            <span>No messages yet. Start the conversation!</span>
+          </div>`;
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      const myUid = currentAuthUser?.uid || '';
+      const myName = getDisplayUsername().toLowerCase();
+
+      for (const snap of items) {
+        const data = snap.data() || {};
+        const author = String(data.nickname || 'Member');
+        const text = String(data.text || '');
+        const isOwn = (myUid && data.userId === myUid) || author.toLowerCase() === myName;
+
+        const row = document.createElement('div');
+        row.className = 'msg-row' + (isOwn ? ' own' : '');
+
+        const avatar = document.createElement('div');
+        avatar.className = 'msg-avatar';
+        avatar.textContent = author.charAt(0).toUpperCase() || '?';
+
+        const content = document.createElement('div');
+        content.className = 'msg-content';
+
+        const meta = document.createElement('div');
+        meta.className = 'msg-meta';
+
+        const authorEl = document.createElement('span');
+        authorEl.className = 'msg-author';
+        authorEl.textContent = author;
+
+        const timeEl = document.createElement('span');
+        timeEl.className = 'msg-time';
+        timeEl.textContent = formatTime(data.createdAt);
+
+        const textEl = document.createElement('div');
+        textEl.className = 'msg-text';
+        textEl.textContent = text;
+
+        meta.appendChild(authorEl);
+        meta.appendChild(timeEl);
+        content.appendChild(meta);
+        content.appendChild(textEl);
+        row.appendChild(avatar);
+        row.appendChild(content);
+        frag.appendChild(row);
+      }
+
+      messagesFeed.replaceChildren(frag);
+      if (wasAtBottom) {
+        messagesFeed.scrollTop = messagesFeed.scrollHeight;
+      }
+    }
+
+    function renderOnlineUsers() {
+      const now = Date.now();
+      const merged = new Map();
+      const myUid = currentAuthUser?.uid || '';
+      const myName = getDisplayUsername();
+      const myKey = myUid || `name:${myName.toLowerCase()}`;
+
+      currentUserBadge.textContent = myName;
+
+      const addEntry = (name, tsMs, uid) => {
+        if (!name) return;
+        if (tsMs && now - tsMs > ONLINE_WINDOW_MS) return;
+        const normKey = uid || `name:${name.toLowerCase()}`;
+        const existing = merged.get(normKey);
+        if (!existing || tsMs > existing.tsMs) {
+          merged.set(normKey, { key: normKey, name, tsMs: tsMs || now, uid: uid || '' });
+        }
+      };
+
+      for (const v of onlineUsersMap.values()) addEntry(v.name, v.tsMs, v.uid);
+      for (const v of presenceUsersMap.values()) addEntry(v.name, v.tsMs, v.uid);
+
+      if (myUid || localStorage.getItem('athyx_user')) {
+        merged.set(myKey, { key: myKey, name: myName, tsMs: now, uid: myUid });
+      }
+
+      const users = Array.from(merged.values()).sort((a, b) => {
+        const aSelf = a.key === myKey || a.name.toLowerCase() === myName.toLowerCase();
+        const bSelf = b.key === myKey || b.name.toLowerCase() === myName.toLowerCase();
+        if (aSelf && !bSelf) return -1;
+        if (!aSelf && bSelf) return 1;
+        return a.name.localeCompare(b.name);
+      });
+
+      const count = Math.max(1, users.length);
+      onlineCountBadge.textContent = String(count);
+      headerOnlineText.textContent = `${count} ${count === 1 ? 'user' : 'users'} online`;
+
+      const frag = document.createDocumentFragment();
+      for (const u of users) {
+        const isSelf = u.key === myKey || u.name.toLowerCase() === myName.toLowerCase();
+        const row = document.createElement('div');
+        row.className = 'online-item' + (isSelf ? ' self' : '');
+
+        const avWrap = document.createElement('div');
+        avWrap.className = 'online-avatar-wrap';
+
+        const av = document.createElement('div');
+        av.className = 'online-avatar';
+        av.textContent = u.name.charAt(0).toUpperCase() || '?';
+
+        const dot = document.createElement('span');
+        dot.className = 'online-dot';
+
+        avWrap.appendChild(av);
+        avWrap.appendChild(dot);
+
+        const meta = document.createElement('div');
+        meta.className = 'online-meta';
+
+        const nameEl = document.createElement('span');
+        nameEl.className = 'online-name';
+        nameEl.textContent = isSelf ? `${u.name} (You)` : u.name;
+
+        const statusEl = document.createElement('span');
+        statusEl.className = 'online-status';
+        statusEl.textContent = 'Online';
+
+        meta.appendChild(nameEl);
+        meta.appendChild(statusEl);
+        row.appendChild(avWrap);
+        row.appendChild(meta);
+        frag.appendChild(row);
+      }
+
+      onlineList.replaceChildren(frag);
+    }
+
+    async function ensureUserProfileDoc(user, nickname) {
+      const userRef = doc(db, 'users', user.uid);
+      const snap = await getDoc(userRef);
+      if (!snap.exists()) {
+        await setDoc(userRef, {
+          nickname,
+          username: nickname,
+          role: 'member',
+          banned: false,
+          deviceId: getDeviceId(),
+          online: true,
+          lastSeen: serverTimestamp()
+        });
+      }
+    }
+
+    async function sendPresence(online = true) {
+      const user = auth.currentUser || currentAuthUser;
+      const username = getDisplayUsername();
+      const presenceId = user?.uid || getDeviceId();
+
+      try {
+        await setDoc(
+          doc(db, 'site_presence', presenceId),
+          {
+            username,
+            uid: user?.uid || '',
+            online,
+            lastSeen: serverTimestamp()
+          },
+          { merge: true }
+        );
+      } catch (e) {}
+
+      if (user?.uid) {
+        try {
+          const userRef = doc(db, 'users', user.uid);
+          const snap = await getDoc(userRef);
+          if (snap.exists()) {
+            const d = snap.data();
+            await updateDoc(userRef, {
+              nickname: d.nickname || username,
+              username: d.username || username,
+              role: d.role || 'member',
+              banned: Boolean(d.banned),
+              online,
+              lastSeen: serverTimestamp(),
+              updatedAt: serverTimestamp()
+            });
+          }
+        } catch (e) {}
+      }
+    }
+
+    chatInput.addEventListener('input', () => {
+      charCount.textContent = `${chatInput.value.length}/100`;
+    });
+
+    chatForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = chatInput.value.trim();
+      if (!text) return;
+      if (text.length > 100) {
+        showError('Messages are limited to 100 characters.');
+        return;
+      }
+
+      const user = auth.currentUser || currentAuthUser;
+      if (!user || !user.uid) {
+        showError('Please sign in to send messages.');
+        return;
+      }
+
+      const nickname = getDisplayUsername();
+      sendBtn.disabled = true;
+      try {
+        await ensureUserProfileDoc(user, nickname);
+        await addDoc(collection(db, 'messages'), {
+          text,
+          nickname,
+          userId: user.uid,
+          createdAt: serverTimestamp()
+        });
+        chatInput.value = '';
+        charCount.textContent = '0/100';
+        messagesFeed.scrollTop = messagesFeed.scrollHeight;
+      } catch (err) {
+        console.error('[Athyx Chat] Send error:', err);
+        showError(err?.code === 'permission-denied'
+          ? 'Unable to send message (account not verified or muted).'
+          : 'Failed to send message. Try again.');
+      } finally {
+        sendBtn.disabled = false;
+        chatInput.focus();
+      }
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      currentAuthUser = user;
+      renderOnlineUsers();
+      if (heartbeatTimer) clearInterval(heartbeatTimer);
+      sendPresence(true);
+      heartbeatTimer = setInterval(() => {
+        if (!document.hidden) sendPresence(true);
+      }, 45000);
+    });
+
+    // Real-time messages listener
+    onSnapshot(
+      query(collection(db, 'messages'), orderBy('createdAt', 'desc'), limit(80)),
+      (snap) => renderMessages(snap.docs),
+      (err) => console.warn('[Athyx Chat] Messages listener error:', err)
+    );
+
+    // Real-time online users listeners
+    onSnapshot(
+      query(collection(db, 'users'), where('online', '==', true)),
+      (snap) => {
+        onlineUsersMap.clear();
+        snap.forEach((docSnap) => {
+          const d = docSnap.data() || {};
+          const name = d.nickname || d.username || '';
+          const tsMs = d.lastSeen?.toDate ? d.lastSeen.toDate().getTime() : 0;
+          if (name) onlineUsersMap.set(docSnap.id, { name, tsMs, uid: docSnap.id });
+        });
+        renderOnlineUsers();
+      }
+    );
+
+    onSnapshot(
+      query(collection(db, 'site_presence'), where('lastSeen', '>=', Timestamp.fromMillis(Date.now() - ONLINE_WINDOW_MS))),
+      (snap) => {
+        presenceUsersMap.clear();
+        snap.forEach((docSnap) => {
+          const d = docSnap.data() || {};
+          if (d.online === false) return;
+          const name = d.username || '';
+          const tsMs = d.lastSeen?.toDate ? d.lastSeen.toDate().getTime() : Date.now();
+          if (name) presenceUsersMap.set(docSnap.id, { name, tsMs, uid: d.uid || '' });
+        });
+        renderOnlineUsers();
+      }
+    );
+
+    setInterval(renderOnlineUsers, 30000);
+    window.addEventListener('pagehide', () => sendPresence(false));
+    renderOnlineUsers();
+  </script>
+</body>
+
+</html>

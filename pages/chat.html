@@ -53,27 +53,25 @@
       background: transparent;
     }
 
-    /* Right Members Sidebar (Discord Style + App Bar Glass Blur) */
+    /* Right Members Sidebar (Pitch-Black Frosted Glass matching nav/dock) */
     .online-panel {
       display: flex;
       flex-direction: column;
       min-height: 0;
-      background: var(--dock-bg, rgba(10, 10, 10, 0.55));
-      backdrop-filter: blur(24px) saturate(180%);
-      -webkit-backdrop-filter: blur(24px) saturate(180%);
-      border-left: 1px solid var(--dock-border, rgba(255, 255, 255, 0.12));
-      box-shadow: -8px 0 32px rgba(0, 0, 0, 0.45);
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border-left: 1px solid rgba(255, 255, 255, 0.08);
     }
 
-    /* Top Channel Bar (App Bar Glass Blur) */
+    /* Top Channel Bar (Pitch-Black Frosted Glass matching nav/dock) */
     .panel-header {
       height: 54px;
       padding: 0 20px;
-      border-bottom: 1px solid var(--dock-border, rgba(255, 255, 255, 0.12));
-      background: var(--dock-bg, rgba(10, 10, 10, 0.55));
-      backdrop-filter: blur(24px) saturate(180%);
-      -webkit-backdrop-filter: blur(24px) saturate(180%);
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -292,13 +290,13 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      background: var(--dock-bg, rgba(10, 10, 10, 0.55));
-      backdrop-filter: blur(24px) saturate(180%);
-      -webkit-backdrop-filter: blur(24px) saturate(180%);
-      border: 1px solid var(--dock-border, rgba(255, 255, 255, 0.12));
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 16px;
       padding: 7px 8px 7px 16px;
-      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.55);
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 

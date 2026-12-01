@@ -100,6 +100,8 @@ const INTERNAL_EXACT = new Set([
     '/',
     '/index.html',
     '/themes.css',
+    '/auth.css',
+    '/chat.css',
     '/quotes.txt',
     '/update_log.json',
     '/ads.txt',

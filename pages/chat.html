@@ -53,25 +53,27 @@
       background: transparent;
     }
 
-    /* Right Members Sidebar (Discord Style) */
+    /* Right Members Sidebar (Discord Style + App Bar Glass Blur) */
     .online-panel {
       display: flex;
       flex-direction: column;
       min-height: 0;
-      background: rgba(0, 0, 0, 0.55);
-      backdrop-filter: blur(18px) saturate(160%);
-      -webkit-backdrop-filter: blur(18px) saturate(160%);
-      border-left: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+      background: var(--dock-bg, rgba(10, 10, 10, 0.55));
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border-left: 1px solid var(--dock-border, rgba(255, 255, 255, 0.12));
+      box-shadow: -8px 0 32px rgba(0, 0, 0, 0.45);
     }
 
-    /* Top Channel Bar */
+    /* Top Channel Bar (App Bar Glass Blur) */
     .panel-header {
       height: 54px;
       padding: 0 20px;
-      border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.1));
-      background: rgba(0, 0, 0, 0.45);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--dock-border, rgba(255, 255, 255, 0.12));
+      background: var(--dock-bg, rgba(10, 10, 10, 0.55));
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -191,7 +193,9 @@
     }
 
     .msg-row:hover {
-      background: var(--surface, rgba(255, 255, 255, 0.04));
+      background: var(--dock-btn-hover, rgba(255, 255, 255, 0.06));
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
     }
 
     .msg-row.own {
@@ -260,7 +264,7 @@
       user-select: text;
     }
 
-    /* Bottom Docked Composer (Discord Style) */
+    /* Bottom Docked Composer (App Bar Frosted Glass Blur) */
     .composer-area {
       padding: 12px 20px 18px;
       background: transparent;
@@ -275,6 +279,8 @@
       font-size: 12.5px;
       color: #fca5a5;
       background: rgba(239, 68, 68, 0.14);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
       border: 1px solid rgba(239, 68, 68, 0.35);
     }
 
@@ -286,16 +292,19 @@
       display: flex;
       align-items: center;
       gap: 10px;
-      background: var(--surface, rgba(255, 255, 255, 0.05));
-      border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
-      border-radius: 12px;
-      padding: 6px 8px 6px 16px;
+      background: var(--dock-bg, rgba(10, 10, 10, 0.55));
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border: 1px solid var(--dock-border, rgba(255, 255, 255, 0.12));
+      border-radius: 16px;
+      padding: 7px 8px 7px 16px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.5);
       transition: border-color 0.2s ease, box-shadow 0.2s ease;
     }
 
     .composer-form:focus-within {
-      border-color: var(--accent, #ffffff);
-      box-shadow: 0 0 0 1px var(--accent-dim, rgba(255, 255, 255, 0.15));
+      border-color: var(--border-hover, rgba(255, 255, 255, 0.28));
+      box-shadow: 0 12px 38px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--accent-dim, rgba(255, 255, 255, 0.15));
     }
 
     .composer-input-wrap {

@@ -34,6 +34,18 @@ export const firebaseConfig = {
   appId: '1:159446068149:web:60062fc1ccb5b83e8e47fc'
 };
 
+// Restore Firebase localStorage auth key from backup if browser cleared firebase:* keys
+const FB_AUTH_LS_KEY = `firebase:authUser:${firebaseConfig.apiKey}:[DEFAULT]`;
+const FB_AUTH_BACKUP_KEY = 'athyx_fb_auth_backup';
+try {
+  if (!localStorage.getItem(FB_AUTH_LS_KEY)) {
+    const backup = localStorage.getItem(FB_AUTH_BACKUP_KEY);
+    if (backup) {
+      localStorage.setItem(FB_AUTH_LS_KEY, backup);
+    }
+  }
+} catch (e) {}
+
 const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 let auth;
 try {
@@ -45,6 +57,21 @@ try {
   setPersistence(auth, browserLocalPersistence).catch(() => {});
 }
 const db = getFirestore(app);
+
+// Share live Firebase instances with same-origin child pages (e.g. pages/chat.html)
+window.__ATHYX_AUTH__ = auth;
+window.__ATHYX_DB__ = db;
+
+function backupFirebaseAuthToken(user) {
+  try {
+    const raw = localStorage.getItem(FB_AUTH_LS_KEY);
+    if (raw) {
+      localStorage.setItem(FB_AUTH_BACKUP_KEY, raw);
+    } else if (user && typeof user.toJSON === 'function') {
+      localStorage.setItem(FB_AUTH_BACKUP_KEY, JSON.stringify(user.toJSON()));
+    }
+  } catch (e) {}
+}
 
 // Durable Session Persistence Helpers (localStorage + 365-day cookie fallback)
 const SESSION_KEY = 'athyx_auth_session';
@@ -107,6 +134,7 @@ function clearSavedSession() {
   try {
     localStorage.removeItem('athyx_user');
     localStorage.removeItem(SESSION_KEY);
+    localStorage.removeItem(FB_AUTH_BACKUP_KEY);
   } catch (e) {}
   clearSessionCookie();
 }
@@ -370,8 +398,25 @@ function unlockGateway(user) {
     dropdownAvatar.textContent = username.charAt(0).toUpperCase();
   }
 
+  backupFirebaseAuthToken(user);
+  setTimeout(() => backupFirebaseAuthToken(auth.currentUser || user), 400);
   setFormLoading(false);
 }
+
+// Allow child pages (like chat) to trigger a quick sign-in modal if Firebase token expired
+window.__ATHYX_OPEN_REAUTH__ = (message) => {
+  setMode(false);
+  const saved = readSavedSession();
+  if (usernameInput && saved?.username && !usernameInput.value) {
+    usernameInput.value = saved.username;
+  }
+  if (message) showAlert(message);
+  document.documentElement.classList.remove('auth-session-present');
+  if (gatewayOverlay) {
+    gatewayOverlay.classList.remove('unlocked');
+  }
+  setTimeout(() => passwordInput?.focus(), 150);
+};
 
 // Lock UI when not authenticated
 function lockGateway() {

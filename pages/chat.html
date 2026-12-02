@@ -577,6 +577,15 @@
     } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
     import { firebaseConfig } from './chat-config.js';
 
+    // Restore Firebase localStorage auth key from backup before initializing Auth
+    const FB_AUTH_LS_KEY = `firebase:authUser:${firebaseConfig.apiKey}:[DEFAULT]`;
+    try {
+      if (!localStorage.getItem(FB_AUTH_LS_KEY)) {
+        const backup = localStorage.getItem('athyx_fb_auth_backup');
+        if (backup) localStorage.setItem(FB_AUTH_LS_KEY, backup);
+      }
+    } catch (e) {}
+
     const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
     let auth;
     try {
@@ -624,11 +633,30 @@
       return raw.trim().replace(/\s+/g, '_').slice(0, 20) || 'Member';
     }
 
-    function showError(msg) {
-      statusBanner.textContent = msg;
+    function showError(msg, withReauthBtn = false) {
+      statusBanner.replaceChildren();
+      const span = document.createElement('span');
+      span.textContent = msg;
+      statusBanner.appendChild(span);
+      if (withReauthBtn) {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = 'Reconnect Session';
+        btn.style.cssText = 'margin-left:10px;padding:3px 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.25);background:rgba(255,255,255,0.14);color:#fff;font-size:12px;font-weight:700;cursor:pointer;';
+        btn.onclick = () => {
+          try {
+            if (window.parent && typeof window.parent.__ATHYX_OPEN_REAUTH__ === 'function') {
+              window.parent.__ATHYX_OPEN_REAUTH__('Sign in once to reconnect your Firebase chat session.');
+            }
+          } catch (e) {}
+        };
+        statusBanner.appendChild(btn);
+      }
       statusBanner.classList.add('visible');
       clearTimeout(showError._t);
-      showError._t = setTimeout(() => statusBanner.classList.remove('visible'), 4500);
+      if (!withReauthBtn) {
+        showError._t = setTimeout(() => statusBanner.classList.remove('visible'), 4500);
+      }
     }
 
     function formatTime(ts) {
@@ -849,9 +877,23 @@
         return;
       }
 
-      const user = auth.currentUser || currentAuthUser;
+      // Wait for Firebase Auth hydration before checking currentUser
+      if (typeof auth.authStateReady === 'function') {
+        try { await auth.authStateReady(); } catch (e) {}
+      }
+      let user = auth.currentUser || currentAuthUser;
+      if (!user) {
+        try {
+          const pAuth = window.parent && window.parent.__ATHYX_AUTH__;
+          if (pAuth) {
+            if (typeof pAuth.authStateReady === 'function') await pAuth.authStateReady();
+            user = pAuth.currentUser || null;
+          }
+        } catch (e) {}
+      }
+
       if (!user || !user.uid) {
-        showError('Please sign in to send messages.');
+        showError('Your chat session needs a quick sign-in to stay connected.', true);
         return;
       }
 
@@ -881,6 +923,9 @@
 
     onAuthStateChanged(auth, (user) => {
       currentAuthUser = user;
+      if (user) {
+        statusBanner.classList.remove('visible');
+      }
       renderOnlineUsers();
       if (heartbeatTimer) clearInterval(heartbeatTimer);
       sendPresence(true);

@@ -43,10 +43,10 @@
     rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link rel="stylesheet" href="themes.css?v=6">
-  <link rel="stylesheet" href="auth.css?v=1">
+  <link rel="stylesheet" href="auth.css?v=2">
   <script src="js/themes.js?v=6"></script>
   <script src="js/cdn-config.js?v=1"></script>
-  <script type="module" src="js/auth.js?v=3"></script>
+  <script type="module" src="js/auth.js?v=4"></script>
 
   <!-- Scramjet and BareMux Proxy Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
@@ -1467,6 +1467,16 @@
     </footer>
   </div>
 
+  <!-- Site-Wide Permaban Overlay -->
+  <div id="athyx-ban-screen" class="athyx-ban-overlay" role="alertdialog" aria-modal="true">
+    <div class="athyx-ban-card">
+      <div class="athyx-ban-icon"><i class="fa-solid fa-ban"></i></div>
+      <h2 class="athyx-ban-title">Access Suspended</h2>
+      <p class="athyx-ban-reason" id="athyx-ban-reason">Your account or device has been permanently banned from Athyx Network.</p>
+      <div class="athyx-ban-meta" id="athyx-ban-meta"></div>
+    </div>
+  </div>
+
   <!-- Athyx Network Mandatory Auth Gateway -->
   <div id="athyx-auth-gateway" class="auth-gateway-overlay">
     <div class="auth-card">
@@ -1558,6 +1568,10 @@
             </div>
           </div>
           <div class="user-dropdown-divider"></div>
+          <button class="user-dropdown-item admin-item" id="user-admin-btn" style="display: none;">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>Admin Dashboard</span>
+          </button>
           <button class="user-dropdown-item danger" id="user-logout-btn">
             <i class="fa-solid fa-right-from-bracket"></i>
             <span>Log Out</span>
@@ -1612,6 +1626,10 @@
     <button class="dock-item" data-tab="settings" onclick="navigateRoute('ath://settings')" title="Settings">
       <i class="fa-solid fa-sliders"></i>
       <span>Settings</span>
+    </button>
+    <button class="dock-item" id="dock-admin-btn" data-tab="admin" onclick="navigateRoute('ath://admin')" title="Admin Dashboard" style="display: none;">
+      <i class="fa-solid fa-shield-halved"></i>
+      <span>Admin</span>
     </button>
   </div>
 
@@ -1717,6 +1735,12 @@
         src: 'pages/chat.html',
         title: 'Chat',
         icon: 'fa-comments'
+      },
+      'ath://admin': {
+        key: 'admin',
+        src: 'pages/admin.html',
+        title: 'Admin Dashboard',
+        icon: 'fa-shield-halved'
       },
       'ath://settings': {
         key: 'settings',

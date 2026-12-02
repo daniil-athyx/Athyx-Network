@@ -21,6 +21,7 @@ import {
   doc, 
   getDoc, 
   setDoc, 
+  onSnapshot,
   serverTimestamp 
 } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 
@@ -160,6 +161,80 @@ function usernameToEmail(username) {
 let isSignUpMode = false;
 let currentUser = null;
 let explicitLogout = false;
+let unsubUserDoc = null;
+let unsubDeviceBan = null;
+
+function setAdminUIVisible(isAdmin) {
+  const dropAdminBtn = document.getElementById('user-admin-btn');
+  const dockAdminBtn = document.getElementById('dock-admin-btn');
+  if (dropAdminBtn) dropAdminBtn.style.display = isAdmin ? 'flex' : 'none';
+  if (dockAdminBtn) dockAdminBtn.style.display = isAdmin ? 'inline-flex' : 'none';
+}
+
+function showPermabanScreen(reason, uid, deviceId) {
+  const overlay = document.getElementById('athyx-ban-screen');
+  const reasonEl = document.getElementById('athyx-ban-reason');
+  const metaEl = document.getElementById('athyx-ban-meta');
+  if (reasonEl) {
+    reasonEl.textContent = reason || 'Your account or device has been permanently banned from Athyx Network.';
+  }
+  if (metaEl) {
+    metaEl.textContent = `UUID: ${uid || 'N/A'}  •  Device: ${deviceId || 'N/A'}`;
+  }
+  if (overlay) {
+    overlay.classList.add('active');
+  }
+  setAdminUIVisible(false);
+  clearSavedSession();
+  document.documentElement.classList.remove('auth-session-present');
+  try { signOut(auth).catch(() => {}); } catch (e) {}
+}
+
+function hidePermabanScreen() {
+  const overlay = document.getElementById('athyx-ban-screen');
+  if (overlay) overlay.classList.remove('active');
+}
+
+function watchDeviceBan() {
+  if (unsubDeviceBan) {
+    try { unsubDeviceBan(); } catch (e) {}
+    unsubDeviceBan = null;
+  }
+  const deviceId = getOrCreateDeviceId();
+  unsubDeviceBan = onSnapshot(doc(db, 'banned_devices', deviceId), (snap) => {
+    if (snap.exists()) {
+      const d = snap.data() || {};
+      showPermabanScreen(d.reason || 'This device has been permanently banned from Athyx Network.', auth.currentUser?.uid || '', deviceId);
+    }
+  }, () => {});
+}
+
+function watchUserRoleAndBan(user) {
+  if (unsubUserDoc) {
+    try { unsubUserDoc(); } catch (e) {}
+    unsubUserDoc = null;
+  }
+  if (!user || !user.uid) {
+    setAdminUIVisible(false);
+    return;
+  }
+  const isOwnerEmail = (user.email || '').toLowerCase() === 'athyx@athyx-network.local';
+  if (isOwnerEmail) {
+    setAdminUIVisible(true);
+  }
+  const deviceId = getOrCreateDeviceId();
+  unsubUserDoc = onSnapshot(doc(db, 'users', user.uid), (snap) => {
+    const d = snap.exists() ? (snap.data() || {}) : {};
+    if (d.banned === true && !isOwnerEmail) {
+      showPermabanScreen(d.banReason || 'Your account has been permanently banned from Athyx Network.', user.uid, deviceId);
+      return;
+    }
+    const isAdmin = isOwnerEmail || d.role === 'admin';
+    setAdminUIVisible(isAdmin);
+  }, () => {
+    setAdminUIVisible(isOwnerEmail);
+  });
+}
 
 // DOM Elements
 let gatewayOverlay = null;
@@ -504,6 +579,19 @@ export function initAuth() {
     };
   }
 
+  const userAdminBtn = document.getElementById('user-admin-btn');
+  if (userAdminBtn) {
+    userAdminBtn.onclick = (e) => {
+      e.stopPropagation();
+      if (userDropdownMenu) userDropdownMenu.classList.remove('show');
+      if (typeof window.navigateRoute === 'function') {
+        window.navigateRoute('ath://admin');
+      }
+    };
+  }
+
+  watchDeviceBan();
+
   document.addEventListener('click', (e) => {
     if (userDropdownMenu && !userDropdownMenu.contains(e.target) && e.target !== userProfileBtn) {
       userDropdownMenu.classList.remove('show');
@@ -527,7 +615,9 @@ export function initAuth() {
         explicitLogout = false;
         console.log('[Athyx Auth] Session detected:', user.uid, user.displayName);
         unlockGateway(user);
+        watchUserRoleAndBan(user);
       } else {
+        setAdminUIVisible(false);
         const saved = readSavedSession();
         if (!explicitLogout && saved) {
           console.log('[Athyx Auth] Preserving saved session across reload:', saved.username);
@@ -536,6 +626,9 @@ export function initAuth() {
             uid: saved.uid,
             email: saved.email
           });
+          if (saved.username && saved.username.toLowerCase() === 'athyx') {
+            setAdminUIVisible(true);
+          }
         } else {
           console.log('[Athyx Auth] No active session. Gateway locked.');
           lockGateway();

@@ -48,13 +48,13 @@ html.auth-session-present .auth-gateway-overlay {
   z-index: 10;
   width: 100%;
   max-width: 420px;
-  background: var(--surface, #121215);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 18px;
   padding: 36px 30px;
-  box-shadow: var(--shadow-soft, 0 18px 45px rgba(0, 0, 0, 0.5));
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
   display: flex;
   flex-direction: column;
   transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
@@ -367,8 +367,8 @@ html.auth-session-present .auth-gateway-overlay {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: var(--surface, rgba(255, 255, 255, 0.05));
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 14px;
   padding: 4px 12px;
   color: var(--text-main, #ffffff);
@@ -382,8 +382,8 @@ html.auth-session-present .auth-gateway-overlay {
 }
 
 .nav-user-btn:hover {
-  background: var(--surface-hover, rgba(255, 255, 255, 0.08));
-  border-color: var(--border-hover, rgba(255, 255, 255, 0.22));
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
 }
 
 .user-avatar-dot {
@@ -398,18 +398,19 @@ html.auth-session-present .auth-gateway-overlay {
   position: absolute;
   top: calc(100% + 8px);
   right: 0;
-  width: 220px;
-  background: var(--dock-bg, rgba(10, 10, 10, 0.75));
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  border: 1px solid var(--dock-border, rgba(255, 255, 255, 0.12));
-  border-radius: 18px;
-  padding: 12px;
-  box-shadow: var(--shadow-soft, 0 18px 45px rgba(0, 0, 0, 0.5));
+  width: 224px;
+  background: rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 10px;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.8);
   display: none;
   flex-direction: column;
+  gap: 2px;
   z-index: 10000;
-  animation: dropdownFadeIn 0.2s ease;
+  animation: dropdownFadeIn 0.18s ease;
 }
 
 .user-dropdown-menu.show {
@@ -498,8 +499,16 @@ html.auth-session-present .auth-gateway-overlay {
 }
 
 .user-dropdown-item:hover {
-  background: var(--surface-hover, rgba(255, 255, 255, 0.08));
+  background: rgba(255, 255, 255, 0.08);
   color: var(--text-main, #ffffff);
+}
+
+.user-dropdown-item.admin-item {
+  color: var(--accent, #ffffff);
+}
+
+.user-dropdown-item.admin-item:hover {
+  background: var(--accent-dim, rgba(255, 255, 255, 0.1));
 }
 
 .user-dropdown-item.danger {
@@ -507,6 +516,76 @@ html.auth-session-present .auth-gateway-overlay {
 }
 
 .user-dropdown-item.danger:hover {
-  background: rgba(239, 68, 68, 0.12);
+  background: rgba(239, 68, 68, 0.14);
   color: #ef4444;
+}
+
+/* Fullscreen Permaban Overlay */
+.athyx-ban-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  background: #000000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  font-family: var(--font-sans, "Plus Jakarta Sans", system-ui, sans-serif);
+  color: #ffffff;
+}
+
+.athyx-ban-overlay.active {
+  display: flex;
+}
+
+.athyx-ban-card {
+  width: 100%;
+  max-width: 440px;
+  background: rgba(0, 0, 0, 0.88);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: 18px;
+  padding: 32px 28px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+}
+
+.athyx-ban-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 16px;
+  border-radius: 16px;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #ef4444;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+}
+
+.athyx-ban-title {
+  font-family: var(--font-heading, "Outfit", sans-serif);
+  font-size: 22px;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+
+.athyx-ban-reason {
+  font-size: 13.5px;
+  color: #a1a1aa;
+  line-height: 1.5;
+  margin-bottom: 16px;
+}
+
+.athyx-ban-meta {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11.5px;
+  color: #71717a;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 10px 12px;
+  word-break: break-all;
 }

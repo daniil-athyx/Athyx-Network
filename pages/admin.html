@@ -1,0 +1,1050 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Athyx Admin Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="../themes.css?v=6">
+  <script src="../js/themes.js?v=6"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+      width: 100%;
+      background-color: #000000;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+      background-size: 24px 24px;
+      background-attachment: fixed;
+      color: var(--text-main, #ffffff);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    }
+
+    .admin-shell {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Pitch-Black Frosted Glass Top Bar */
+    .admin-topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      height: 58px;
+      padding: 0 24px;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .topbar-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--accent-dim, rgba(255, 255, 255, 0.12));
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--accent, #ffffff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+    }
+
+    .topbar-title {
+      font-family: "Outfit", sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .topbar-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent, #ffffff);
+    }
+
+    /* Main Content */
+    .admin-body {
+      width: 100%;
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 22px 24px 90px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Glass Panel */
+    .glass-panel {
+      background: rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    /* Stats Row */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .stat-card {
+      padding: 16px 18px;
+      background: rgba(0, 0, 0, 0.58);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .stat-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted, #a1a1aa);
+    }
+
+    .stat-val {
+      font-family: "Outfit", sans-serif;
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--text-main, #ffffff);
+    }
+
+    .stat-val.accent { color: var(--accent, #ffffff); }
+    .stat-val.danger { color: #f87171; }
+    .stat-val.green { color: #4ade80; }
+
+    /* Quick UUID Actions Grid */
+    .actions-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .action-box {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .section-title {
+      font-family: "Outfit", sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .section-title i {
+      color: var(--accent, #ffffff);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .admin-input {
+      flex: 1;
+      min-width: 170px;
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 10px 13px;
+      color: var(--text-main, #ffffff);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.18s ease;
+    }
+
+    .admin-input:focus {
+      border-color: var(--accent, #ffffff);
+    }
+
+    .admin-input::placeholder {
+      color: #71717a;
+    }
+
+    .btn {
+      padding: 9px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-accent {
+      background: var(--accent, #ffffff);
+      color: var(--accent-text, #000000);
+      border-color: var(--accent, #ffffff);
+    }
+
+    .btn-accent:hover:not(:disabled) {
+      opacity: 0.9;
+      background: var(--accent, #ffffff);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.28);
+      color: #ffffff;
+    }
+
+    .btn-green {
+      background: rgba(34, 197, 94, 0.14);
+      border-color: rgba(34, 197, 94, 0.35);
+      color: #86efac;
+    }
+
+    .btn-green:hover:not(:disabled) {
+      background: rgba(34, 197, 94, 0.26);
+      color: #ffffff;
+    }
+
+    .btn-sm {
+      padding: 6px 10px;
+      font-size: 11.5px;
+      border-radius: 8px;
+    }
+
+    /* Filter Pills */
+    .filter-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pill {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(0, 0, 0, 0.55);
+      color: #a1a1aa;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .filter-pill.active {
+      background: var(--accent-dim, rgba(255, 255, 255, 0.14));
+      border-color: var(--accent, #ffffff);
+      color: #ffffff;
+    }
+
+    /* Tables */
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th {
+      text-align: left;
+      padding: 11px 16px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #71717a;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(0, 0, 0, 0.35);
+    }
+
+    td {
+      padding: 12px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      vertical-align: middle;
+    }
+
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .uuid-chip {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      color: #a1a1aa;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 6px;
+      padding: 3px 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .uuid-chip:hover {
+      border-color: rgba(255, 255, 255, 0.25);
+      color: #ffffff;
+    }
+
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .role-admin {
+      background: var(--accent-dim, rgba(255, 255, 255, 0.14));
+      border: 1px solid var(--accent, #ffffff);
+      color: var(--accent, #ffffff);
+    }
+
+    .role-member {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #a1a1aa;
+    }
+
+    .status-banned {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+    }
+
+    .status-active {
+      background: rgba(34, 197, 94, 0.12);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      color: #86efac;
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .list-scroll {
+      max-height: 340px;
+      overflow-y: auto;
+    }
+
+    .empty-msg {
+      padding: 28px 18px;
+      text-align: center;
+      color: #71717a;
+      font-size: 13px;
+    }
+
+    /* Access Denied Gate */
+    .gate-screen {
+      margin: auto;
+      max-width: 420px;
+      padding: 32px 28px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .gate-screen i {
+      font-size: 36px;
+      color: #f87171;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 9999;
+      padding: 11px 16px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 1024px) {
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .actions-grid, .bottom-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="admin-shell" id="adminShell">
+    <header class="admin-topbar">
+      <div class="topbar-left">
+        <div class="topbar-icon"><i class="fa-solid fa-shield-halved"></i></div>
+        <div class="topbar-title">Athyx Admin Dashboard</div>
+      </div>
+      <div class="topbar-badge" id="adminUserBadge">Verifying admin...</div>
+    </header>
+
+    <div class="glass-panel gate-screen" id="accessGate" style="margin-top: 80px;">
+      <i class="fa-solid fa-lock"></i>
+      <h2 id="gateTitle" style="font-family: Outfit, sans-serif;">Checking Admin Permissions...</h2>
+      <p id="gateSub" style="font-size: 13px; color: #a1a1aa;">Verifying your Firebase account role.</p>
+    </div>
+
+    <main class="admin-body" id="adminMain" style="display: none;">
+      <!-- Live Stats -->
+      <section class="stats-grid">
+        <div class="stat-card">
+          <span class="stat-label">Total Users</span>
+          <span class="stat-val" id="statUsers">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Online Now</span>
+          <span class="stat-val green" id="statOnline">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Admins</span>
+          <span class="stat-val accent" id="statAdmins">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Permabanned Users</span>
+          <span class="stat-val danger" id="statBanned">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">Banned Devices</span>
+          <span class="stat-val danger" id="statDevices">0</span>
+        </div>
+      </section>
+
+      <!-- Quick UUID Actions -->
+      <section class="actions-grid">
+        <div class="glass-panel">
+          <div class="section-head">
+            <div class="section-title"><i class="fa-solid fa-ban"></i> Permaban by UUID / Device ID</div>
+          </div>
+          <div class="action-box">
+            <div class="input-row">
+              <input type="text" class="admin-input" id="banUuidInput" placeholder="Paste User UUID or Device ID (dev_...)" />
+              <input type="text" class="admin-input" id="banReasonInput" placeholder="Reason (optional)" />
+            </div>
+            <div class="input-row">
+              <button class="btn btn-danger" id="permabanUuidBtn">
+                <i class="fa-solid fa-gavel"></i> Permaban UUID
+              </button>
+              <button class="btn btn-green" id="unbanUuidBtn">
+                <i class="fa-solid fa-unlock"></i> Unban UUID
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="glass-panel">
+          <div class="section-head">
+            <div class="section-title"><i class="fa-solid fa-user-shield"></i> Grant / Revoke Admin Dashboard</div>
+          </div>
+          <div class="action-box">
+            <div class="input-row">
+              <input type="text" class="admin-input" id="adminUuidInput" placeholder="Paste User UUID to grant or revoke Admin" />
+            </div>
+            <div class="input-row">
+              <button class="btn btn-accent" id="grantAdminUuidBtn">
+                <i class="fa-solid fa-crown"></i> Give Admin Dashboard
+              </button>
+              <button class="btn" id="revokeAdminUuidBtn">
+                <i class="fa-solid fa-user-minus"></i> Revoke Admin
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live Users Table -->
+      <section class="glass-panel">
+        <div class="section-head" style="flex-wrap: wrap;">
+          <div class="section-title"><i class="fa-solid fa-users"></i> All Users</div>
+          <div class="filter-row">
+            <input type="text" class="admin-input" id="userSearchInput" placeholder="Search username or UUID..." style="min-width: 220px; padding: 7px 12px;" />
+            <button class="filter-pill active" data-filter="all">All</button>
+            <button class="filter-pill" data-filter="online">Online</button>
+            <button class="filter-pill" data-filter="admin">Admins</button>
+            <button class="filter-pill" data-filter="banned">Banned</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>User</th>
+                <th>UUID (Click to Copy)</th>
+                <th>Device ID</th>
+                <th>Role</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="usersTableBody">
+              <tr><td colspan="6" class="empty-msg">Loading users...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Banned Devices & Global Chat Moderation -->
+      <section class="bottom-grid">
+        <div class="glass-panel">
+          <div class="section-head">
+            <div class="section-title"><i class="fa-solid fa-desktop"></i> Banned Devices</div>
+          </div>
+          <div class="table-wrap list-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Device ID</th>
+                  <th>Reason</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="devicesTableBody">
+                <tr><td colspan="3" class="empty-msg">No banned devices.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="glass-panel">
+          <div class="section-head">
+            <div class="section-title"><i class="fa-solid fa-comments"></i> Chat Moderation</div>
+            <button class="btn btn-danger btn-sm" id="clearChatBtn">
+              <i class="fa-solid fa-trash"></i> Clear All Chat
+            </button>
+          </div>
+          <div class="table-wrap list-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>User</th>
+                  <th>Message</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="chatModBody">
+                <tr><td colspan="3" class="empty-msg">No chat messages.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="../js/particle.js"></script>
+  <script type="module">
+    import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
+    import {
+      getAuth,
+      initializeAuth,
+      browserLocalPersistence,
+      indexedDBLocalPersistence,
+      setPersistence,
+      onAuthStateChanged
+    } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
+    import {
+      getFirestore,
+      collection,
+      doc,
+      getDoc,
+      getDocs,
+      setDoc,
+      updateDoc,
+      deleteDoc,
+      query,
+      orderBy,
+      limit,
+      onSnapshot,
+      serverTimestamp
+    } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+    import { firebaseConfig } from './chat-config.js';
+
+    const FB_AUTH_LS_KEY = `firebase:authUser:${firebaseConfig.apiKey}:[DEFAULT]`;
+    try {
+      if (!localStorage.getItem(FB_AUTH_LS_KEY)) {
+        const backup = localStorage.getItem('athyx_fb_auth_backup');
+        if (backup) localStorage.setItem(FB_AUTH_LS_KEY, backup);
+      }
+    } catch (e) {}
+
+    const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+    let auth;
+    try {
+      auth = initializeAuth(app, {
+        persistence: [browserLocalPersistence, indexedDBLocalPersistence]
+      });
+    } catch (e) {
+      auth = getAuth(app);
+      setPersistence(auth, browserLocalPersistence).catch(() => {});
+    }
+    const db = getFirestore(app);
+
+    const accessGate = document.getElementById('accessGate');
+    const gateTitle = document.getElementById('gateTitle');
+    const gateSub = document.getElementById('gateSub');
+    const adminMain = document.getElementById('adminMain');
+    const adminUserBadge = document.getElementById('adminUserBadge');
+    const toastEl = document.getElementById('toast');
+
+    let allUsers = [];
+    let allDevices = [];
+    let allMessages = [];
+    let activeFilter = 'all';
+    let currentAdminUid = '';
+    let listenersStarted = false;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove('show'), 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function isRecentlyOnline(u) {
+      if (!u.online) return false;
+      const ts = u.lastSeen?.toDate ? u.lastSeen.toDate().getTime() : 0;
+      return ts ? (Date.now() - ts < 5 * 60 * 1000) : true;
+    }
+
+    function updateStats() {
+      document.getElementById('statUsers').textContent = String(allUsers.length);
+      document.getElementById('statOnline').textContent = String(allUsers.filter(isRecentlyOnline).length);
+      document.getElementById('statAdmins').textContent = String(allUsers.filter(u => u.role === 'admin' || (u.username || '').toLowerCase() === 'athyx').length);
+      document.getElementById('statBanned').textContent = String(allUsers.filter(u => u.banned === true).length);
+      document.getElementById('statDevices').textContent = String(allDevices.length);
+    }
+
+    function renderUsersTable() {
+      const tbody = document.getElementById('usersTableBody');
+      const q = (document.getElementById('userSearchInput').value || '').trim().toLowerCase();
+
+      const filtered = allUsers.filter(u => {
+        if (activeFilter === 'online' && !isRecentlyOnline(u)) return false;
+        if (activeFilter === 'admin' && u.role !== 'admin' && (u.username || '').toLowerCase() !== 'athyx') return false;
+        if (activeFilter === 'banned' && u.banned !== true) return false;
+        if (q) {
+          const hay = `${u.uid} ${u.username || ''} ${u.nickname || ''} ${u.deviceId || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty-msg">No matching users found.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(u => {
+        const name = escapeHtml(u.username || u.nickname || 'Unknown');
+        const uid = escapeHtml(u.uid);
+        const dev = escapeHtml(u.deviceId || '—');
+        const isOwner = (u.username || '').toLowerCase() === 'athyx';
+        const isAdmin = u.role === 'admin' || isOwner;
+        const isBanned = u.banned === true;
+        const onlineDot = isRecentlyOnline(u)
+          ? '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;margin-right:7px;"></span>'
+          : '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#3f3f46;margin-right:7px;"></span>';
+
+        return `
+          <tr>
+            <td>${onlineDot}<strong>${name}</strong></td>
+            <td><span class="uuid-chip" data-copy="${uid}" title="Click to copy UUID">${uid} <i class="fa-regular fa-copy"></i></span></td>
+            <td><span style="font-family:monospace;font-size:11.5px;color:#71717a;">${dev}</span></td>
+            <td><span class="role-badge ${isAdmin ? 'role-admin' : 'role-member'}">${isAdmin ? 'Admin' : escapeHtml(u.role || 'member')}</span></td>
+            <td><span class="role-badge ${isBanned ? 'status-banned' : 'status-active'}">${isBanned ? 'Permabanned' : 'Active'}</span></td>
+            <td>
+              <div class="row-actions">
+                ${!isOwner ? `
+                  <button class="btn btn-sm ${isAdmin ? '' : 'btn-accent'}" data-action="toggle-admin" data-uid="${uid}" data-admin="${isAdmin}">
+                    <i class="fa-solid ${isAdmin ? 'fa-user-minus' : 'fa-crown'}"></i> ${isAdmin ? 'Revoke Admin' : 'Make Admin'}
+                  </button>
+                  <button class="btn btn-sm ${isBanned ? 'btn-green' : 'btn-danger'}" data-action="toggle-ban" data-uid="${uid}" data-banned="${isBanned}" data-dev="${dev}">
+                    <i class="fa-solid ${isBanned ? 'fa-unlock' : 'fa-ban'}"></i> ${isBanned ? 'Unban' : 'Permaban'}
+                  </button>
+                ` : '<span style="font-size:11.5px;color:#71717a;">Owner</span>'}
+              </div>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    function renderDevicesTable() {
+      const tbody = document.getElementById('devicesTableBody');
+      if (allDevices.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="empty-msg">No banned devices.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = allDevices.map(d => `
+        <tr>
+          <td><span style="font-family:monospace;font-size:11.5px;">${escapeHtml(d.id)}</span></td>
+          <td style="color:#a1a1aa;">${escapeHtml(d.reason || 'Permabanned by admin')}</td>
+          <td>
+            <button class="btn btn-green btn-sm" data-action="unban-device" data-dev="${escapeHtml(d.id)}">
+              <i class="fa-solid fa-unlock"></i> Unban
+            </button>
+          </td>
+        </tr>`).join('');
+    }
+
+    function renderChatMod() {
+      const tbody = document.getElementById('chatModBody');
+      if (allMessages.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="empty-msg">No chat messages.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = allMessages.map(m => `
+        <tr>
+          <td><strong>${escapeHtml(m.nickname || 'Member')}</strong></td>
+          <td style="color:#d4d4d8;">${escapeHtml(m.text || '')}</td>
+          <td>
+            <button class="btn btn-danger btn-sm" data-action="delete-msg" data-id="${escapeHtml(m.id)}">
+              <i class="fa-solid fa-trash"></i>
+            </button>
+          </td>
+        </tr>`).join('');
+    }
+
+    async function permabanByUuid(targetId, reason) {
+      const cleanId = targetId.trim();
+      if (!cleanId) return showToast('Enter a UUID or Device ID first.');
+      const banReason = (reason || '').trim() || 'Permanently banned by administrator.';
+
+      try {
+        if (cleanId.startsWith('dev_')) {
+          await setDoc(doc(db, 'banned_devices', cleanId), {
+            reason: banReason,
+            bannedBy: currentAdminUid,
+            bannedAt: serverTimestamp()
+          });
+          showToast(`Permabanned device ${cleanId}`);
+          return;
+        }
+
+        const userRef = doc(db, 'users', cleanId);
+        const snap = await getDoc(userRef);
+        if (!snap.exists()) {
+          showToast(`No user found with UUID: ${cleanId}`);
+          return;
+        }
+        const data = snap.data() || {};
+        await updateDoc(userRef, {
+          banned: true,
+          online: false
+        });
+        if (data.deviceId) {
+          await setDoc(doc(db, 'banned_devices', data.deviceId), {
+            reason: banReason,
+            uid: cleanId,
+            username: data.username || data.nickname || '',
+            bannedBy: currentAdminUid,
+            bannedAt: serverTimestamp()
+          });
+        }
+        showToast(`Permabanned ${data.username || cleanId} (+ device ban).`);
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to permaban: ' + (err.message || err.code));
+      }
+    }
+
+    async function unbanByUuid(targetId) {
+      const cleanId = targetId.trim();
+      if (!cleanId) return showToast('Enter a UUID or Device ID first.');
+      try {
+        if (cleanId.startsWith('dev_')) {
+          await deleteDoc(doc(db, 'banned_devices', cleanId));
+          showToast(`Unbanned device ${cleanId}`);
+          return;
+        }
+        const userRef = doc(db, 'users', cleanId);
+        const snap = await getDoc(userRef);
+        if (snap.exists()) {
+          const data = snap.data() || {};
+          await updateDoc(userRef, { banned: false });
+          if (data.deviceId) {
+            await deleteDoc(doc(db, 'banned_devices', data.deviceId)).catch(() => {});
+          }
+          showToast(`Unbanned ${data.username || cleanId}.`);
+        } else {
+          showToast(`No user found with UUID: ${cleanId}`);
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Failed to unban: ' + (err.message || err.code));
+      }
+    }
+
+    async function setAdminRole(targetUid, makeAdmin) {
+      const cleanUid = targetUid.trim();
+      if (!cleanUid) return showToast('Enter a User UUID first.');
+      try {
+        const userRef = doc(db, 'users', cleanUid);
+        const snap = await getDoc(userRef);
+        if (!snap.exists()) {
+          showToast(`No user found with UUID: ${cleanUid}`);
+          return;
+        }
+        const data = snap.data() || {};
+        await updateDoc(userRef, {
+          role: makeAdmin ? 'admin' : 'member'
+        });
+        showToast(makeAdmin
+          ? `Granted Admin Dashboard to ${data.username || cleanUid}!`
+          : `Revoked Admin from ${data.username || cleanUid}.`);
+      } catch (err) {
+        console.error(err);
+        showToast('Role update failed: ' + (err.message || err.code));
+      }
+    }
+
+    function startAdminListeners() {
+      if (listenersStarted) return;
+      listenersStarted = true;
+
+      onSnapshot(collection(db, 'users'), (snap) => {
+        allUsers = snap.docs.map(d => ({ uid: d.id, ...(d.data() || {}) }))
+          .sort((a, b) => (a.username || '').localeCompare(b.username || ''));
+        updateStats();
+        renderUsersTable();
+      });
+
+      onSnapshot(collection(db, 'banned_devices'), (snap) => {
+        allDevices = snap.docs.map(d => ({ id: d.id, ...(d.data() || {}) }));
+        updateStats();
+        renderDevicesTable();
+      });
+
+      onSnapshot(query(collection(db, 'messages'), orderBy('createdAt', 'desc'), limit(50)), (snap) => {
+        allMessages = snap.docs.map(d => ({ id: d.id, ...(d.data() || {}) }));
+        renderChatMod();
+      });
+    }
+
+    // Event Bindings
+    document.getElementById('permabanUuidBtn').onclick = () => {
+      permabanByUuid(
+        document.getElementById('banUuidInput').value,
+        document.getElementById('banReasonInput').value
+      );
+    };
+
+    document.getElementById('unbanUuidBtn').onclick = () => {
+      unbanByUuid(document.getElementById('banUuidInput').value);
+    };
+
+    document.getElementById('grantAdminUuidBtn').onclick = () => {
+      setAdminRole(document.getElementById('adminUuidInput').value, true);
+    };
+
+    document.getElementById('revokeAdminUuidBtn').onclick = () => {
+      setAdminRole(document.getElementById('adminUuidInput').value, false);
+    };
+
+    document.getElementById('userSearchInput').addEventListener('input', renderUsersTable);
+
+    document.querySelectorAll('.filter-pill').forEach(btn => {
+      btn.onclick = () => {
+        document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        activeFilter = btn.dataset.filter;
+        renderUsersTable();
+      };
+    });
+
+    document.getElementById('clearChatBtn').onclick = async () => {
+      if (!confirm('Delete ALL chat messages?')) return;
+      try {
+        const snap = await getDocs(collection(db, 'messages'));
+        await Promise.all(snap.docs.map(d => deleteDoc(doc(db, 'messages', d.id))));
+        showToast(`Cleared ${snap.size} chat messages.`);
+      } catch (err) {
+        showToast('Failed to clear chat: ' + (err.message || err.code));
+      }
+    };
+
+    document.addEventListener('click', async (e) => {
+      const copyEl = e.target.closest('[data-copy]');
+      if (copyEl) {
+        try {
+          await navigator.clipboard.writeText(copyEl.dataset.copy);
+          showToast('Copied UUID to clipboard');
+        } catch (err) {}
+        return;
+      }
+
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+
+      if (action === 'toggle-admin') {
+        const isCurrentlyAdmin = btn.dataset.admin === 'true';
+        await setAdminRole(btn.dataset.uid, !isCurrentlyAdmin);
+      } else if (action === 'toggle-ban') {
+        const isCurrentlyBanned = btn.dataset.banned === 'true';
+        if (isCurrentlyBanned) {
+          await unbanByUuid(btn.dataset.uid);
+        } else {
+          await permabanByUuid(btn.dataset.uid, 'Permabanned from Admin Dashboard');
+        }
+      } else if (action === 'unban-device') {
+        await unbanByUuid(btn.dataset.dev);
+      } else if (action === 'delete-msg') {
+        try {
+          await deleteDoc(doc(db, 'messages', btn.dataset.id));
+          showToast('Message deleted.');
+        } catch (err) {
+          showToast('Delete failed: ' + (err.message || err.code));
+        }
+      }
+    });
+
+    // Strict Admin Auth Gate
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        adminMain.style.display = 'none';
+        accessGate.style.display = 'flex';
+        gateTitle.textContent = 'Sign In Required';
+        gateSub.textContent = 'Please sign in with an administrator account to access the Admin Dashboard.';
+        adminUserBadge.textContent = 'Not signed in';
+        return;
+      }
+
+      const isOwner = (user.email || '').toLowerCase() === 'athyx@athyx-network.local';
+      let isAdmin = isOwner;
+      try {
+        const snap = await getDoc(doc(db, 'users', user.uid));
+        if (snap.exists() && snap.data()?.role === 'admin') {
+          isAdmin = true;
+        }
+      } catch (e) {}
+
+      if (!isAdmin) {
+        adminMain.style.display = 'none';
+        accessGate.style.display = 'flex';
+        gateTitle.textContent = 'Access Denied';
+        gateSub.textContent = 'Your account does not have administrator permissions.';
+        adminUserBadge.textContent = user.displayName || 'Member';
+        return;
+      }
+
+      currentAdminUid = user.uid;
+      adminUserBadge.textContent = `Admin • ${user.displayName || 'athyx'}`;
+      accessGate.style.display = 'none';
+      adminMain.style.display = 'flex';
+      startAdminListeners();
+    });
+  </script>
+</body>
+
+</html>

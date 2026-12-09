@@ -355,11 +355,43 @@ scramjet.addEventListener("request", async (e) => {
         const reqHeaders = Object.assign({}, e.requestHeaders || {});
         try {
             const targetUrlObj = new URL(e.url);
-            if (!reqHeaders['origin'] && !reqHeaders['Origin'] && e.method && e.method.toUpperCase() !== 'GET' && e.method.toUpperCase() !== 'HEAD') {
-                reqHeaders['Origin'] = targetUrlObj.origin;
-            }
-            if (!reqHeaders['referer'] && !reqHeaders['Referer']) {
+            const scramPrefix = `${self.location.origin}/scramjet/JS/scramjet/`;
+            const decodeProxiedUrl = (raw) => {
+                if (!raw || typeof raw !== 'string') return '';
+                const idx = raw.indexOf('/scramjet/JS/scramjet/');
+                if (idx !== -1) {
+                    try {
+                        let decoded = decodeURIComponent(raw.slice(idx + '/scramjet/JS/scramjet/'.length));
+                        while (decoded.includes('/scramjet/JS/scramjet/')) {
+                            decoded = decodeURIComponent(decoded.slice(decoded.indexOf('/scramjet/JS/scramjet/') + '/scramjet/JS/scramjet/'.length));
+                        }
+                        return decoded;
+                    } catch (_) {}
+                }
+                return raw.startsWith(self.location.origin) ? '' : raw;
+            };
+
+            // Resolve true Referer (preserving full path like https://neal.fun/infinite-craft/)
+            const existingRef = reqHeaders['referer'] || reqHeaders['Referer'] || '';
+            const decodedRef = decodeProxiedUrl(existingRef) || decodeProxiedUrl(e.rawClientUrl || e.referrer || '');
+            delete reqHeaders['referer'];
+            if (decodedRef && decodedRef.startsWith('http')) {
+                reqHeaders['Referer'] = decodedRef;
+            } else {
                 reqHeaders['Referer'] = targetUrlObj.origin + '/';
+            }
+
+            // Rewrite proxy Origin to target Origin when present or for non-GET/HEAD requests
+            const existingOrigin = reqHeaders['origin'] || reqHeaders['Origin'] || '';
+            delete reqHeaders['origin'];
+            if (existingOrigin) {
+                if (existingOrigin === self.location.origin) {
+                    reqHeaders['Origin'] = targetUrlObj.origin;
+                } else {
+                    reqHeaders['Origin'] = existingOrigin;
+                }
+            } else if (e.method && e.method.toUpperCase() !== 'GET' && e.method.toUpperCase() !== 'HEAD') {
+                reqHeaders['Origin'] = targetUrlObj.origin;
             }
         } catch (_) {}
 

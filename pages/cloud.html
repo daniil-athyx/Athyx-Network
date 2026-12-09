@@ -167,7 +167,11 @@
       const card = document.createElement("div");
       card.className = "game-card";
       card.onclick = () => {
-        window.open(g.url, "_blank");
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ type: "navigate", url: g.url }, "*");
+        } else {
+          window.location.href = g.url;
+        }
       };
       card.innerHTML = `
         <div class="thumb-wrapper">

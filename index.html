@@ -1923,6 +1923,86 @@
       }
     }
 
+    function trapProxiedNewTabs(iframe, tab) {
+      try {
+        const win = iframe.contentWindow;
+        const doc = win && win.document;
+        if (!win || !doc || win.__athyxNewTabTrapped) return;
+        const href = String(win.location && win.location.href || "");
+        if (!href.includes("/scramjet/JS/scramjet/")) return;
+        win.__athyxNewTabTrapped = true;
+
+        const resolveTargetUrl = (raw) => {
+          if (!raw || typeof raw !== "string") return "";
+          const trimmed = raw.trim();
+          if (!trimmed || trimmed.startsWith("javascript:") || trimmed.startsWith("#") || trimmed === "about:blank") return "";
+          if (trimmed.includes("/scramjet/JS/scramjet/")) {
+            return unwrapUrl(trimmed);
+          }
+          if (/^https?:\/\//i.test(trimmed)) return trimmed;
+          try {
+            const base = unwrapUrl(tab.url || href);
+            return new URL(trimmed, base || "https://www.google.com/").href;
+          } catch (_) {
+            return trimmed;
+          }
+        };
+
+        // Intercept window.open() so proxied sites cannot spawn external browser tabs/popups
+        const origOpen = win.open;
+        win.open = function (url, target, features) {
+          const resolved = resolveTargetUrl(typeof url === "string" ? url : (url && url.toString ? url.toString() : ""));
+          if (resolved && /^https?:\/\//i.test(resolved)) {
+            createTab(resolved, true);
+            return win;
+          }
+          if (!url || url === "about:blank") {
+            return win;
+          }
+          return origOpen ? origOpen.call(win, url, "_self") : null;
+        };
+
+        // Remove <base target="_blank"> if present
+        doc.querySelectorAll('base[target]').forEach((b) => {
+          if (b.target && b.target.toLowerCase() !== "_self") b.target = "_self";
+        });
+
+        // Intercept clicks on target="_blank" links or Ctrl/Meta/middle clicks
+        const handleLinkClick = (e) => {
+          const a = e.target && e.target.closest ? e.target.closest("a[href]") : null;
+          if (!a) return;
+          const rawHref = a.getAttribute("href") || a.href || "";
+          const targetAttr = (a.getAttribute("target") || "").trim().toLowerCase();
+          const wantsNewTab =
+            (targetAttr && targetAttr !== "_self") ||
+            e.button === 1 ||
+            e.ctrlKey ||
+            e.metaKey ||
+            e.shiftKey;
+          if (!wantsNewTab) return;
+
+          const resolved = resolveTargetUrl(a.href || rawHref);
+          if (resolved && /^https?:\/\//i.test(resolved)) {
+            e.preventDefault();
+            e.stopPropagation();
+            if (typeof e.stopImmediatePropagation === "function") e.stopImmediatePropagation();
+            createTab(resolved, true);
+          }
+        };
+
+        doc.addEventListener("click", handleLinkClick, true);
+        doc.addEventListener("auxclick", handleLinkClick, true);
+
+        // Keep form submissions inside the proxy frame instead of opening a new browser tab
+        doc.addEventListener("submit", (e) => {
+          const form = e.target;
+          if (form && form.target && form.target.toLowerCase() !== "_self") {
+            form.target = "_self";
+          }
+        }, true);
+      } catch (_) {}
+    }
+
     function createTab(initialRoute = 'ath://home', makeActive = true) {
       let scramFrame = null;
       let iframe = null;
@@ -1992,6 +2072,10 @@
 
         try {
           bindIframeMouseEvents(iframe);
+        } catch (e) { }
+
+        try {
+          trapProxiedNewTabs(iframe, tab);
         } catch (e) { }
 
         updateTabsUI();

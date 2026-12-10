@@ -147,7 +147,6 @@ function withIframeSafeHeaders(headersObj = {}) {
     h.delete('cross-origin-opener-policy');
     h.delete('cross-origin-embedder-policy');
     h.delete('cross-origin-resource-policy');
-    h.set('Cross-Origin-Embedder-Policy', 'credentialless');
     h.set('Cross-Origin-Resource-Policy', 'cross-origin');
     return h;
 }
@@ -418,10 +417,11 @@ scramjet.addEventListener("request", async (e) => {
             } catch (_) {}
         }
 
+        // Only rewrite Referer/Origin for neal.fun (Infinite Craft) or if proxy origin leaked;
+        // leave Scramjet's native requestHeaders untouched for Google/reCAPTCHA/Twitch/etc.
         const reqHeaders = Object.assign({}, e.requestHeaders || {});
         try {
             const targetUrlObj = new URL(e.url);
-            const scramPrefix = `${self.location.origin}/scramjet/JS/scramjet/`;
             const decodeProxiedUrl = (raw) => {
                 if (!raw || typeof raw !== 'string') return '';
                 const idx = raw.indexOf('/scramjet/JS/scramjet/');
@@ -437,30 +437,21 @@ scramjet.addEventListener("request", async (e) => {
                 return raw.startsWith(self.location.origin) ? '' : raw;
             };
 
-            // Resolve true Referer & Page Origin (preserving cross-subdomain origins like www.twitch.tv -> gql.twitch.tv / usher.ttvnw.net)
             const existingRef = reqHeaders['referer'] || reqHeaders['Referer'] || '';
-            const decodedRef = decodeProxiedUrl(existingRef) || decodeProxiedUrl(e.rawClientUrl || e.referrer || '');
-            let pageOrigin = targetUrlObj.origin;
-            delete reqHeaders['referer'];
-            if (decodedRef && decodedRef.startsWith('http')) {
-                reqHeaders['Referer'] = decodedRef;
-                try {
-                    pageOrigin = new URL(decodedRef).origin;
-                } catch (_) {}
-            } else {
-                reqHeaders['Referer'] = targetUrlObj.origin + '/';
+            if (targetUrlObj.hostname.endsWith('neal.fun') || existingRef.startsWith(self.location.origin)) {
+                const decodedRef = decodeProxiedUrl(existingRef) || decodeProxiedUrl(e.rawClientUrl || e.referrer || '');
+                delete reqHeaders['referer'];
+                reqHeaders['Referer'] = (decodedRef && decodedRef.startsWith('http')) ? decodedRef : (targetUrlObj.origin + '/');
             }
 
-            // Rewrite proxy Origin to the proxied page's true Origin (not target subdomain origin)
             const existingOrigin = reqHeaders['origin'] || reqHeaders['Origin'] || '';
-            delete reqHeaders['origin'];
-            if (existingOrigin) {
-                if (existingOrigin === self.location.origin) {
-                    reqHeaders['Origin'] = pageOrigin;
-                } else {
-                    reqHeaders['Origin'] = existingOrigin;
+            if (existingOrigin === self.location.origin) {
+                const decodedRef = decodeProxiedUrl(existingRef) || decodeProxiedUrl(e.rawClientUrl || e.referrer || '');
+                let pageOrigin = targetUrlObj.origin;
+                if (decodedRef && decodedRef.startsWith('http')) {
+                    try { pageOrigin = new URL(decodedRef).origin; } catch (_) {}
                 }
-            } else if (e.method && e.method.toUpperCase() !== 'GET' && e.method.toUpperCase() !== 'HEAD') {
+                delete reqHeaders['origin'];
                 reqHeaders['Origin'] = pageOrigin;
             }
         } catch (_) {}

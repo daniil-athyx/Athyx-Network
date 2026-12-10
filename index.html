@@ -2022,11 +2022,7 @@
     }
 
     function getSearchUrl(query) {
-      const engine = localStorage.getItem("searchEngine") || "google";
-      const q = encodeURIComponent(query);
-      if (engine === "bing") return "https://www.bing.com/search?q=" + q;
-      if (engine === "duckduckgo") return "https://duckduckgo.com/?q=" + q;
-      return "https://www.google.com/search?hl=en-us&q=" + q;
+      return "https://www.bing.com/search?q=" + encodeURIComponent(query);
     }
 
     function showGlobalNotice(title, message, durationMs = 12000) {

@@ -557,7 +557,7 @@
     <div class="search-container">
       <div class="search-box">
         <i class="fa-solid fa-magnifying-glass search-icon" id="searchIcon"></i>
-        <input type="text" id="searchInput" placeholder="Search with Google or enter a web URL..." autocomplete="off"
+        <input type="text" id="searchInput" placeholder="Search with Bing or enter a web URL..." autocomplete="off"
           spellcheck="false">
         <button class="search-btn" id="searchBtn" title="Press Enter to Search">
           <span>Search</span>
@@ -588,14 +588,7 @@
         if (/^([a-zA-Z0-9-]+\.)+[a-zA-Z]{2,}(\/.*)?$/i.test(query)) {
           query = "https://" + query;
         } else {
-          const engine = localStorage.getItem("searchEngine") || "google";
-          if (engine === "bing") {
-            query = "https://www.bing.com/search?q=" + encodeURIComponent(query);
-          } else if (engine === "duckduckgo") {
-            query = "https://duckduckgo.com/?q=" + encodeURIComponent(query);
-          } else {
-            query = "https://www.google.com/search?hl=en-us&q=" + encodeURIComponent(query);
-          }
+          query = "https://www.bing.com/search?q=" + encodeURIComponent(query);
         }
       }
 

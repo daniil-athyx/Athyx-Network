@@ -1873,6 +1873,15 @@
       return false;
     }
 
+    function getTabDisplayUrl(tab) {
+      if (!tab) return "ath://hometab";
+      const clean = unwrapUrl(tab.url);
+      if (tab.isGameActive && tab.activeGameTitle && clean === "ath://games") {
+        return "ath://games?game=" + tab.activeGameTitle;
+      }
+      return clean || "ath://hometab";
+    }
+
     function updateAddressBar() {
       const activeTab = getActiveTab();
       if (!addressBar) return;
@@ -1884,7 +1893,7 @@
       }
       const clean = unwrapUrl(activeTab.url);
       const isBuiltIn = isAthyxBuiltInTab(activeTab.url);
-      const displayUrl = clean || "ath://hometab";
+      const displayUrl = getTabDisplayUrl(activeTab);
 
       if (document.activeElement === addressBar) {
         if (isBuiltIn) {
@@ -1958,7 +1967,9 @@
         scramFrame.addEventListener("urlchange", (e) => {
           if (!e.url || e.url === "about:blank") return;
           tab.url = e.url;
-          tab.loading = true;
+          tab.isGameActive = false;
+      tab.activeGameTitle = "";
+      tab.loading = true;
           tab.progress = 20;
           updateLoadingBar(20);
           try {
@@ -2081,6 +2092,8 @@
       }
       const match = ATH_ROUTES[lower];
 
+      tab.isGameActive = false;
+      tab.activeGameTitle = "";
       tab.loading = true;
       updateLoadingBar(30);
 
@@ -2359,7 +2372,7 @@
       const isBuiltIn = isAthyxBuiltInTab(url);
 
       if (isBuiltIn) {
-        const displayUrl = clean || "ath://hometab";
+        const displayUrl = getTabDisplayUrl(activeTab);
         addressBar.value = displayUrl;
         addressBar.placeholder = displayUrl;
       } else {
@@ -2382,8 +2395,7 @@
       } else if (e.key === "Escape") {
         e.preventDefault();
         const activeTab = getActiveTab();
-        const clean = activeTab ? unwrapUrl(activeTab.url) : "";
-        addressBar.value = clean || "ath://hometab";
+        addressBar.value = getTabDisplayUrl(activeTab);
         addressBar.blur();
       }
     });
@@ -2425,11 +2437,16 @@
           if (event.data.active && event.data.title) {
             senderTab.originalTitle = senderTab.originalTitle || senderTab.title;
             senderTab.title = event.data.title;
-          } else if (!event.data.active && senderTab.originalTitle) {
-            senderTab.title = senderTab.originalTitle;
+            senderTab.activeGameTitle = event.data.title;
+          } else if (!event.data.active) {
+            senderTab.activeGameTitle = "";
+            if (senderTab.originalTitle) {
+              senderTab.title = senderTab.originalTitle;
+            }
           }
         }
         updateTabsUI();
+        updateAddressBar();
 
         const activeTab = getActiveTab();
         if (activeTab && activeTab.isGameActive) {

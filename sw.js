@@ -126,6 +126,32 @@ function isInternalSiteAsset(pathname) {
     return false;
 }
 
+const FALLBACK_WISPS = [
+    "wss://girlspreples.org/wi/",
+    "wss://wisp.plutoniumnet.work/",
+    "wss://wisp-us-east-backup.plutoniumnet.work/",
+    "wss://wisp-us-west-backup.plutoniumnet.work/",
+    "wss://tokyo.new-updates.info/wisp/",
+    "wss://wisp.mercurywork.shop/",
+    "wss://studynestlab.org/sb/w/",
+    "wss://akmalsunriseschool.com/wisp/",
+    "wss://kidsmathnest.org/wisp/"
+];
+let wispFallbackIndex = 0;
+
+function withIframeSafeHeaders(headersObj = {}) {
+    const h = new Headers(headersObj);
+    h.delete('x-frame-options');
+    h.delete('content-security-policy');
+    h.delete('content-security-policy-report-only');
+    h.delete('cross-origin-opener-policy');
+    h.delete('cross-origin-embedder-policy');
+    h.delete('cross-origin-resource-policy');
+    h.set('Cross-Origin-Embedder-Policy', 'credentialless');
+    h.set('Cross-Origin-Resource-Policy', 'cross-origin');
+    return h;
+}
+
 let clientInitPromise = null;
 async function ensureBareClient(forceReconnect = false) {
     if (scramjet.client && !forceReconnect) return scramjet.client;
@@ -134,7 +160,7 @@ async function ensureBareClient(forceReconnect = false) {
     clientInitPromise = (async () => {
         try {
             await configReadyPromise;
-            const wisp = wispConfig.wispurl || "wss://girlspreples.org/wi/";
+            const wisp = wispConfig.wispurl || FALLBACK_WISPS[0];
             const connection = new BareMux.BareMuxConnection(`/scramjet/B/worker.js`);
             if (forceReconnect) {
                 await connection.setTransport(`/scramjet/Ep/index.mjs`, [{ wisp }]);
@@ -156,6 +182,17 @@ async function ensureBareClient(forceReconnect = false) {
     })();
 
     return await clientInitPromise;
+}
+
+async function rotateFallbackWisp() {
+    const current = wispConfig.wispurl || FALLBACK_WISPS[0];
+    const curIdx = FALLBACK_WISPS.indexOf(current);
+    wispFallbackIndex = curIdx !== -1 ? (curIdx + 1) % FALLBACK_WISPS.length : (wispFallbackIndex + 1) % FALLBACK_WISPS.length;
+    const nextWisp = FALLBACK_WISPS[wispFallbackIndex];
+    wispConfig.wispurl = nextWisp;
+    scramjet.client = null;
+    await ensureBareClient(true);
+    return nextWisp;
 }
 
 self.addEventListener("fetch", (event) => {
@@ -213,16 +250,10 @@ self.addEventListener("fetch", (event) => {
                 try {
                     const proxiedResp = await scramjet.fetch(event);
                     if (proxiedResp && proxiedResp.status !== 0 && proxiedResp.type !== 'opaque') {
-                        const h = new Headers(proxiedResp.headers);
-                        h.delete('x-frame-options');
-                        h.delete('cross-origin-opener-policy');
-                        h.delete('cross-origin-embedder-policy');
-                        h.delete('cross-origin-resource-policy');
+                        const h = withIframeSafeHeaders(proxiedResp.headers);
                         // Prevent Firefox NS_ERROR_INVALID_CONTENT_ENCODING on already-decoded streams (e.g. Twitch .m3u8)
                         h.delete('content-encoding');
                         h.delete('transfer-encoding');
-                        h.set('Cross-Origin-Embedder-Policy', 'credentialless');
-                        h.set('Cross-Origin-Resource-Policy', 'cross-origin');
                         const isNullBodyStatus = proxiedResp.status === 101 || proxiedResp.status === 204 || proxiedResp.status === 205 || proxiedResp.status === 304;
                         return new Response(isNullBodyStatus ? null : proxiedResp.body, {
                             status: proxiedResp.status,
@@ -234,7 +265,12 @@ self.addEventListener("fetch", (event) => {
                 } catch (err) {
                     console.error('[Scramjet SW] Proxy request failed:', err);
                     if (!requestFallbackEnabled) {
-                        return new Response('Proxy request failed: ' + (err?.message || err), { status: 502, statusText: 'Bad Gateway' });
+                        const errHtml = '<!doctype html><html><body style="margin:0;background:#09090b;color:#e4e4e7;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center;padding:24px;"><div><h2 style="margin:0 0 8px;color:#fff;">Proxy Connection Failed</h2><p style="margin:0;color:#a1a1aa;font-size:14px;">The current WISP server may be blocked on this network. Open the gear icon (Proxy Settings) to try another server, or reload.</p></div></body></html>';
+                        return new Response(errHtml, {
+                            status: 502,
+                            statusText: 'Bad Gateway',
+                            headers: withIframeSafeHeaders({ 'content-type': 'text/html; charset=utf-8' })
+                        });
                     }
                     return fetch(event.request, { mode: 'cors', redirect: 'manual' });
                 }
@@ -265,10 +301,14 @@ self.addEventListener("fetch", (event) => {
                 try {
                     return await fetch(event.request);
                 } catch (fallbackError) {
-                    return new Response('The page could not be loaded.', { status: 502, statusText: 'Bad Gateway' });
+                    return new Response('The page could not be loaded.', {
+                        status: 502,
+                        statusText: 'Bad Gateway',
+                        headers: withIframeSafeHeaders({ 'content-type': 'text/plain; charset=utf-8' })
+                    });
                 }
             }
-            return new Response(null, { status: 204 });
+            return new Response(null, { status: 204, headers: withIframeSafeHeaders() });
         }
     })());
 });
@@ -441,6 +481,13 @@ scramjet.addEventListener("request", async (e) => {
             if (err && /no bare clients/i.test(err.message)) {
                 await ensureBareClient(true);
                 return await scramjet.client.fetch(e.url, fetchOpts);
+            }
+            // Auto-failover to next WISP server if current WISP is blocked on school/enterprise network
+            for (let attempt = 0; attempt < 2; attempt++) {
+                try {
+                    await rotateFallbackWisp();
+                    return await scramjet.client.fetch(e.url, fetchOpts);
+                } catch (_) {}
             }
             throw err;
         }

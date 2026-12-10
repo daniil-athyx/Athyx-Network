@@ -13,7 +13,7 @@ self.$scramjet = {
 };
 
 // Load ALL required scripts at the top level.
-importScripts('/scramjet/JS/scramjet.all.js?v=12');
+importScripts('/scramjet/JS/scramjet.all.js?v=16');
 importScripts('/scramjet/B/index.js');
 
 const { ScramjetServiceWorker } = $scramjetLoadWorker();
@@ -36,7 +36,7 @@ const defaultScramjetConfig = {
     },
     files: {
         wasm: '/scramjet/JS/scramjet.wasm.wasm',
-        all: '/scramjet/JS/scramjet.all.js?v=12',
+        all: '/scramjet/JS/scramjet.all.js?v=16',
         sync: '/scramjet/JS/scramjet.sync.js'
     },
     flags: {
@@ -218,6 +218,9 @@ self.addEventListener("fetch", (event) => {
                         h.delete('cross-origin-opener-policy');
                         h.delete('cross-origin-embedder-policy');
                         h.delete('cross-origin-resource-policy');
+                        // Prevent Firefox NS_ERROR_INVALID_CONTENT_ENCODING on already-decoded streams (e.g. Twitch .m3u8)
+                        h.delete('content-encoding');
+                        h.delete('transfer-encoding');
                         h.set('Cross-Origin-Embedder-Policy', 'credentialless');
                         h.set('Cross-Origin-Resource-Policy', 'cross-origin');
                         const isNullBodyStatus = proxiedResp.status === 101 || proxiedResp.status === 204 || proxiedResp.status === 205 || proxiedResp.status === 304;

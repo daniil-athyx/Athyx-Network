@@ -629,107 +629,115 @@
       height: 100%;
     }
 
-    /* Bottom Dock Glow Indicator */
+    /* Bottom Dock Glow Indicator (Full-width pulsing ambient edge glow) */
     .dock-glow-indicator {
       position: fixed;
       bottom: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      width: 180px;
-      height: 14px;
+      left: 0;
+      right: 0;
+      width: 100%;
+      height: 48px;
       display: flex;
       align-items: flex-end;
       justify-content: center;
       z-index: 998;
       pointer-events: none;
-      transition: opacity 0.25s ease, transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
       opacity: 1;
     }
 
     .dock-glow-pill {
-      width: 110px;
-      height: 4px;
-      background: var(--accent);
-      border-radius: 9999px 9999px 0 0;
-      box-shadow:
-        0 -1px 8px var(--accent-glow),
-        0 -3px 20px 2px var(--accent-glow),
-        0 -1px 2px var(--accent);
-      opacity: 0.8;
-      transition: all 0.25s ease;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(0deg, var(--accent-glow) 0%, var(--accent-dim) 38%, transparent 100%);
+      border-radius: 0;
+      box-shadow: none;
+      transform-origin: bottom center;
+      opacity: 0.55;
+      transition: opacity 0.25s ease, transform 0.25s ease;
       animation: dockGlowPulse 2.8s ease-in-out infinite;
     }
 
     @keyframes dockGlowPulse {
       0%, 100% {
-        opacity: 0.7;
-        transform: scaleX(1);
-        box-shadow: 0 -1px 8px var(--accent-glow), 0 -2px 14px 1px var(--accent-glow);
+        opacity: 0.35;
+        transform: scaleY(0.85);
       }
       50% {
-        opacity: 1;
-        transform: scaleX(1.12);
-        box-shadow: 0 -1px 12px var(--accent-glow), 0 -4px 24px 3px var(--accent-glow);
+        opacity: 0.85;
+        transform: scaleY(1.15);
       }
     }
 
-    /* Hovering near trigger zone brightens the indicator */
+    /* Hovering near trigger zone brightens the edge glow */
     .dock-trigger-zone:hover ~ .dock-glow-indicator .dock-glow-pill {
       opacity: 1;
-      transform: scaleX(1.2);
-      box-shadow: 0 -2px 16px var(--accent-glow), 0 -5px 30px 4px var(--accent-glow);
+      transform: scaleY(1.25);
     }
 
     /* When dock is open, smoothly hide the indicator */
     .dock-wrapper:not(.dock-hidden) ~ .dock-glow-indicator,
     .dock-wrapper.dock-game-hidden ~ .dock-glow-indicator {
       opacity: 0 !important;
-      transform: translateX(-50%) translateY(10px) !important;
+      transform: translateY(12px) !important;
       pointer-events: none !important;
     }
 
     /* Left position */
     .dock-glow-indicator.indicator-pos-left {
-      top: 50%;
+      top: 0;
       left: 0;
-      bottom: auto;
+      bottom: 0;
       right: auto;
-      transform: translateY(-50%);
-      width: 14px;
-      height: 180px;
+      transform: none;
+      width: 48px;
+      height: 100%;
       align-items: center;
       justify-content: flex-start;
     }
     .dock-glow-indicator.indicator-pos-left .dock-glow-pill {
-      width: 4px;
-      height: 110px;
-      border-radius: 0 9999px 9999px 0;
-      box-shadow: 1px 0 8px var(--accent-glow), 3px 0 20px 2px var(--accent-glow);
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-glow) 0%, var(--accent-dim) 38%, transparent 100%);
+      transform-origin: left center;
+      animation: dockGlowPulseSide 2.8s ease-in-out infinite;
     }
     .dock-wrapper:not(.dock-hidden) ~ .dock-glow-indicator.indicator-pos-left {
-      transform: translateY(-50%) translateX(-10px) !important;
+      transform: translateX(-12px) !important;
     }
 
     /* Right position */
     .dock-glow-indicator.indicator-pos-right {
-      top: 50%;
+      top: 0;
       right: 0;
-      bottom: auto;
+      bottom: 0;
       left: auto;
-      transform: translateY(-50%);
-      width: 14px;
-      height: 180px;
+      transform: none;
+      width: 48px;
+      height: 100%;
       align-items: center;
       justify-content: flex-end;
     }
     .dock-glow-indicator.indicator-pos-right .dock-glow-pill {
-      width: 4px;
-      height: 110px;
-      border-radius: 9999px 0 0 9999px;
-      box-shadow: -1px 0 8px var(--accent-glow), -3px 0 20px 2px var(--accent-glow);
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(270deg, var(--accent-glow) 0%, var(--accent-dim) 38%, transparent 100%);
+      transform-origin: right center;
+      animation: dockGlowPulseSide 2.8s ease-in-out infinite;
     }
     .dock-wrapper:not(.dock-hidden) ~ .dock-glow-indicator.indicator-pos-right {
-      transform: translateY(-50%) translateX(10px) !important;
+      transform: translateX(12px) !important;
+    }
+
+    @keyframes dockGlowPulseSide {
+      0%, 100% {
+        opacity: 0.35;
+        transform: scaleX(0.85);
+      }
+      50% {
+        opacity: 0.85;
+        transform: scaleX(1.15);
+      }
     }
 
     .dock-item {

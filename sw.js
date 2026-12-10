@@ -207,7 +207,10 @@ self.addEventListener("fetch", (event) => {
                     const proxiedResp = await scramjet.fetch(event);
                     if (proxiedResp && proxiedResp.status !== 0 && proxiedResp.type !== 'opaque') {
                         const h = new Headers(proxiedResp.headers);
-                        h.set('Cross-Origin-Opener-Policy', 'same-origin');
+                        h.delete('x-frame-options');
+                        h.delete('cross-origin-opener-policy');
+                        h.delete('cross-origin-embedder-policy');
+                        h.delete('cross-origin-resource-policy');
                         h.set('Cross-Origin-Embedder-Policy', 'credentialless');
                         h.set('Cross-Origin-Resource-Policy', 'cross-origin');
                         return new Response(proxiedResp.body, {

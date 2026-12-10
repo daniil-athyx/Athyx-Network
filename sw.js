@@ -13,7 +13,7 @@ self.$scramjet = {
 };
 
 // Load ALL required scripts at the top level.
-importScripts('/scramjet/JS/scramjet.all.js?v=16');
+importScripts('/scramjet/JS/scramjet.all.js?v=17');
 importScripts('/scramjet/B/index.js');
 
 const { ScramjetServiceWorker } = $scramjetLoadWorker();
@@ -36,18 +36,18 @@ const defaultScramjetConfig = {
     },
     files: {
         wasm: '/scramjet/JS/scramjet.wasm.wasm',
-        all: '/scramjet/JS/scramjet.all.js?v=16',
+        all: '/scramjet/JS/scramjet.all.js?v=17',
         sync: '/scramjet/JS/scramjet.sync.js'
     },
     flags: {
         serviceworkers: true,
         syncxhr: true,
-        strictRewrites: true,
+        strictRewrites: false,
         rewriterLogs: false,
         captureErrors: false,
         cleanErrors: false,
         scramitize: false,
-        sourcemaps: true,
+        sourcemaps: false,
         destructureRewrites: false,
         interceptDownloads: false,
         allowInvalidJs: true,

@@ -168,8 +168,15 @@ self.addEventListener("fetch", (event) => {
     const isFromProxiedPage = refStr.startsWith(prefix);
 
     // Do not intercept unrelated requests from non-proxy pages (games, homepage, settings)
-    if (!isDirectProxyReq && !isFromProxiedPage) {
-        return;
+    // Also let internal Scramjet/site assets (like scramjet.sync.js, BareMux worker.js) bypass SW directly
+    if (!isDirectProxyReq) {
+        if (!isFromProxiedPage) return;
+        try {
+            const u = new URL(reqUrlStr);
+            if (u.origin === self.location.origin && isInternalSiteAsset(u.pathname)) {
+                return;
+            }
+        } catch (_) {}
     }
 
     event.respondWith((async () => {
@@ -213,7 +220,8 @@ self.addEventListener("fetch", (event) => {
                         h.delete('cross-origin-resource-policy');
                         h.set('Cross-Origin-Embedder-Policy', 'credentialless');
                         h.set('Cross-Origin-Resource-Policy', 'cross-origin');
-                        return new Response(proxiedResp.body, {
+                        const isNullBodyStatus = proxiedResp.status === 101 || proxiedResp.status === 204 || proxiedResp.status === 205 || proxiedResp.status === 304;
+                        return new Response(isNullBodyStatus ? null : proxiedResp.body, {
                             status: proxiedResp.status,
                             statusText: proxiedResp.statusText,
                             headers: h
@@ -386,27 +394,31 @@ scramjet.addEventListener("request", async (e) => {
                 return raw.startsWith(self.location.origin) ? '' : raw;
             };
 
-            // Resolve true Referer (preserving full path like https://neal.fun/infinite-craft/)
+            // Resolve true Referer & Page Origin (preserving cross-subdomain origins like www.twitch.tv -> gql.twitch.tv / usher.ttvnw.net)
             const existingRef = reqHeaders['referer'] || reqHeaders['Referer'] || '';
             const decodedRef = decodeProxiedUrl(existingRef) || decodeProxiedUrl(e.rawClientUrl || e.referrer || '');
+            let pageOrigin = targetUrlObj.origin;
             delete reqHeaders['referer'];
             if (decodedRef && decodedRef.startsWith('http')) {
                 reqHeaders['Referer'] = decodedRef;
+                try {
+                    pageOrigin = new URL(decodedRef).origin;
+                } catch (_) {}
             } else {
                 reqHeaders['Referer'] = targetUrlObj.origin + '/';
             }
 
-            // Rewrite proxy Origin to target Origin when present or for non-GET/HEAD requests
+            // Rewrite proxy Origin to the proxied page's true Origin (not target subdomain origin)
             const existingOrigin = reqHeaders['origin'] || reqHeaders['Origin'] || '';
             delete reqHeaders['origin'];
             if (existingOrigin) {
                 if (existingOrigin === self.location.origin) {
-                    reqHeaders['Origin'] = targetUrlObj.origin;
+                    reqHeaders['Origin'] = pageOrigin;
                 } else {
                     reqHeaders['Origin'] = existingOrigin;
                 }
             } else if (e.method && e.method.toUpperCase() !== 'GET' && e.method.toUpperCase() !== 'HEAD') {
-                reqHeaders['Origin'] = targetUrlObj.origin;
+                reqHeaders['Origin'] = pageOrigin;
             }
         } catch (_) {}
 

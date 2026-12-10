@@ -204,7 +204,19 @@ self.addEventListener("fetch", (event) => {
                     } catch (e) { }
                 }
                 try {
-                    return await scramjet.fetch(event);
+                    const proxiedResp = await scramjet.fetch(event);
+                    if (proxiedResp && proxiedResp.status !== 0 && proxiedResp.type !== 'opaque') {
+                        const h = new Headers(proxiedResp.headers);
+                        h.set('Cross-Origin-Opener-Policy', 'same-origin');
+                        h.set('Cross-Origin-Embedder-Policy', 'credentialless');
+                        h.set('Cross-Origin-Resource-Policy', 'cross-origin');
+                        return new Response(proxiedResp.body, {
+                            status: proxiedResp.status,
+                            statusText: proxiedResp.statusText,
+                            headers: h
+                        });
+                    }
+                    return proxiedResp;
                 } catch (err) {
                     console.error('[Scramjet SW] Proxy request failed:', err);
                     if (!requestFallbackEnabled) {

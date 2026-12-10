@@ -231,8 +231,9 @@
 
     .msg-meta {
       display: flex;
-      align-items: baseline;
-      gap: 9px;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
       margin-bottom: 2px;
     }
 
@@ -244,6 +245,35 @@
 
     .msg-row.own .msg-author {
       color: var(--accent, #ffffff);
+    }
+
+    .admin-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.42);
+      color: #f87171;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1.2;
+      flex-shrink: 0;
+      box-shadow: 0 0 10px rgba(239, 68, 68, 0.18);
+    }
+
+    .admin-badge i {
+      font-size: 9px;
+    }
+
+    .online-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
     }
 
     .msg-time {
@@ -611,9 +641,25 @@
 
     let currentAuthUser = null;
     let heartbeatTimer = null;
+    let lastMessageDocs = [];
+    const ROOT_ADMIN_UID = 'SbXzhNolCBZialALVmI8fLxG50E3';
+    const adminUids = new Set([ROOT_ADMIN_UID]);
     const onlineUsersMap = new Map();
     const presenceUsersMap = new Map();
     const ONLINE_WINDOW_MS = 3 * 60 * 1000;
+
+    function isUserAdmin(uid, username) {
+      if (uid && adminUids.has(uid)) return true;
+      if (username && String(username).trim().toLowerCase() === 'athyx') return true;
+      return false;
+    }
+
+    function createAdminBadge() {
+      const badge = document.createElement('span');
+      badge.className = 'admin-badge';
+      badge.innerHTML = '<i class="fa-solid fa-shield-halved"></i><span>Admin</span>';
+      return badge;
+    }
 
     function getDeviceId() {
       let id = localStorage.getItem('athyx_device_id');
@@ -718,6 +764,9 @@
         textEl.textContent = text;
 
         meta.appendChild(authorEl);
+        if (isUserAdmin(data.userId, author)) {
+          meta.appendChild(createAdminBadge());
+        }
         meta.appendChild(timeEl);
         content.appendChild(meta);
         content.appendChild(textEl);
@@ -792,15 +841,23 @@
         const meta = document.createElement('div');
         meta.className = 'online-meta';
 
+        const nameRow = document.createElement('div');
+        nameRow.className = 'online-name-row';
+
         const nameEl = document.createElement('span');
         nameEl.className = 'online-name';
         nameEl.textContent = isSelf ? `${u.name} (You)` : u.name;
+
+        nameRow.appendChild(nameEl);
+        if (isUserAdmin(u.uid, u.name)) {
+          nameRow.appendChild(createAdminBadge());
+        }
 
         const statusEl = document.createElement('span');
         statusEl.className = 'online-status';
         statusEl.textContent = 'Online';
 
-        meta.appendChild(nameEl);
+        meta.appendChild(nameRow);
         meta.appendChild(statusEl);
         row.appendChild(avWrap);
         row.appendChild(meta);
@@ -934,10 +991,26 @@
       }, 45000);
     });
 
+    // Real-time admins listener (verified from Firestore users collection)
+    onSnapshot(
+      query(collection(db, 'users'), where('role', '==', 'admin')),
+      (snap) => {
+        adminUids.clear();
+        adminUids.add(ROOT_ADMIN_UID);
+        snap.forEach((docSnap) => adminUids.add(docSnap.id));
+        if (lastMessageDocs.length > 0) renderMessages(lastMessageDocs);
+        renderOnlineUsers();
+      },
+      (err) => console.warn('[Athyx Chat] Admins listener error:', err)
+    );
+
     // Real-time messages listener
     onSnapshot(
       query(collection(db, 'messages'), orderBy('createdAt', 'desc'), limit(80)),
-      (snap) => renderMessages(snap.docs),
+      (snap) => {
+        lastMessageDocs = snap.docs;
+        renderMessages(lastMessageDocs);
+      },
       (err) => console.warn('[Athyx Chat] Messages listener error:', err)
     );
 

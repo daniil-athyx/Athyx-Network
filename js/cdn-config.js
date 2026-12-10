@@ -106,7 +106,7 @@
   }
 
   var UBG_ASSETS_SHA = '886bc6571ee4f9610196597956d7dd916c545929';
-  var ATHYX_GAME_LIB_SHA = '0c82900fd489aa13859795f22a8f1cb99be826c7';
+  var ATHYX_GAME_LIB_SHA = 'acaaa3c7dcc083fe10ed6bd43921e64283328746';
 
   function rewriteUrl(url, targetOrigin) {
     if (!url || typeof url !== 'string') return url;

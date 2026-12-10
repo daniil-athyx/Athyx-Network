@@ -2648,7 +2648,7 @@
 
     // Apply saved dock settings on startup
     setDockPosition(currentDockPosition);
-    const savedCompact = localStorage.getItem("athyx_compact_dock") === "true";
+    const savedCompact = localStorage.getItem("athyx_compact_dock") !== "false";
     setCompactDock(savedCompact);
     // Keep dock hidden by default on load
     hideDock();

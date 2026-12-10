@@ -49,10 +49,10 @@ function generateCustomTheme(hexColor) {
       "--accent-glow": `rgba(${r}, ${g}, ${b}, 0.45)`,
       "--accent-hover": hexColor,
       "--shadow-glow": `0 0 0 1px rgba(${r}, ${g}, ${b}, 0.18), 0 18px 44px rgba(${r}, ${g}, ${b}, 0.25)`,
-      "--dock-bg": `rgba(${surfR + 18}, ${surfG + 18}, ${surfB + 22}, 0.85)`,
-      "--dock-border": `rgba(${r}, ${g}, ${b}, 0.2)`,
-      "--dock-btn-hover": `rgba(${r}, ${g}, ${b}, 0.14)`,
-      "--dock-btn-active": `rgba(${r}, ${g}, ${b}, 0.25)`
+      "--dock-bg": `rgba(${bgR}, ${bgG}, ${bgB}, 0.72)`,
+      "--dock-border": `rgba(${r}, ${g}, ${b}, 0.12)`,
+      "--dock-btn-hover": `rgba(${r}, ${g}, ${b}, 0.08)`,
+      "--dock-btn-active": `rgba(${r}, ${g}, ${b}, 0.14)`
     }
   };
 }
@@ -109,7 +109,7 @@ const ATHYX_THEMES = [
       "--accent-dim": "rgba(59, 130, 246, 0.15)",
       "--accent-glow": "rgba(59, 130, 246, 0.35)",
       "--accent-hover": "#2563eb",
-      "--dock-bg": "rgba(18, 18, 22, 0.85)",
+      "--dock-bg": "rgba(6, 6, 8, 0.75)",
       "--dock-border": "rgba(255, 255, 255, 0.08)",
       "--dock-btn-hover": "rgba(255, 255, 255, 0.07)",
       "--dock-btn-active": "rgba(255, 255, 255, 0.14)"
@@ -137,10 +137,10 @@ const ATHYX_THEMES = [
       "--accent-dim": "rgba(56, 189, 248, 0.16)",
       "--accent-glow": "rgba(56, 189, 248, 0.4)",
       "--accent-hover": "#0284c7",
-      "--dock-bg": "rgba(8, 8, 10, 0.92)",
-      "--dock-border": "rgba(255, 255, 255, 0.12)",
+      "--dock-bg": "rgba(0, 0, 0, 0.75)",
+      "--dock-border": "rgba(255, 255, 255, 0.10)",
       "--dock-btn-hover": "rgba(255, 255, 255, 0.08)",
-      "--dock-btn-active": "rgba(255, 255, 255, 0.18)"
+      "--dock-btn-active": "rgba(255, 255, 255, 0.14)"
     }
   },
   {

@@ -40,8 +40,8 @@ const defaultScramjetConfig = {
         sync: '/scramjet/JS/scramjet.sync.js'
     },
     flags: {
-        serviceworkers: true,
-        syncxhr: true,
+        serviceworkers: false,
+        syncxhr: false,
         strictRewrites: false,
         rewriterLogs: false,
         captureErrors: false,
@@ -61,13 +61,7 @@ const defaultScramjetConfig = {
 };
 
 const scramjet = new ScramjetServiceWorker({
-    prefix: '/scramjet/JS/scramjet/',
-    flags: {
-        serviceworkers: true,
-        syncxhr: true,
-        allowInvalidJs: true,
-        allowFailedIntercepts: true
-    }
+    prefix: '/scramjet/JS/scramjet/'
 });
 scramjet.config = defaultScramjetConfig;
 
@@ -247,20 +241,7 @@ self.addEventListener("fetch", (event) => {
                     } catch (e) { }
                 }
                 try {
-                    const proxiedResp = await scramjet.fetch(event);
-                    if (proxiedResp && proxiedResp.status !== 0 && proxiedResp.type !== 'opaque') {
-                        const h = withIframeSafeHeaders(proxiedResp.headers);
-                        // Prevent Firefox NS_ERROR_INVALID_CONTENT_ENCODING on already-decoded streams (e.g. Twitch .m3u8)
-                        h.delete('content-encoding');
-                        h.delete('transfer-encoding');
-                        const isNullBodyStatus = proxiedResp.status === 101 || proxiedResp.status === 204 || proxiedResp.status === 205 || proxiedResp.status === 304;
-                        return new Response(isNullBodyStatus ? null : proxiedResp.body, {
-                            status: proxiedResp.status,
-                            statusText: proxiedResp.statusText,
-                            headers: h
-                        });
-                    }
-                    return proxiedResp;
+                    return await scramjet.fetch(event);
                 } catch (err) {
                     console.error('[Scramjet SW] Proxy request failed:', err);
                     if (!requestFallbackEnabled) {
@@ -408,17 +389,8 @@ scramjet.addEventListener("request", async (e) => {
         // Ensure BareClient singleton with connection deduplication
         await ensureBareClient();
 
-        // Buffer stream body to prevent disturbed stream errors on retry
-        let bodyPayload = e.body;
-        if (bodyPayload && typeof bodyPayload.getReader === 'function') {
-            try {
-                const res = new Response(bodyPayload);
-                bodyPayload = await res.arrayBuffer();
-            } catch (_) {}
-        }
-
         // Only rewrite Referer/Origin for neal.fun (Infinite Craft) or if proxy origin leaked;
-        // leave Scramjet's native requestHeaders untouched for Google/reCAPTCHA/Twitch/etc.
+        // leave Scramjet's native requestHeaders and body untouched for Google/reCAPTCHA/Twitch/etc.
         const reqHeaders = Object.assign({}, e.requestHeaders || {});
         try {
             const targetUrlObj = new URL(e.url);
@@ -458,7 +430,7 @@ scramjet.addEventListener("request", async (e) => {
 
         const fetchOpts = {
             method: e.method,
-            body: bodyPayload,
+            body: e.body,
             headers: reqHeaders,
             credentials: "include",
             mode: e.mode === "cors" ? e.mode : "same-origin",

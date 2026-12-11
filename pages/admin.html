@@ -452,7 +452,7 @@
       </section>
 
       <!-- Quick UUID Actions -->
-      <section class="actions-grid">
+      <section class="actions-grid" id="quickActionsGrid">
         <div class="glass-panel">
           <div class="section-head">
             <div class="section-title"><i class="fa-solid fa-ban"></i> Permaban by UUID / Device ID</div>
@@ -473,7 +473,7 @@
           </div>
         </div>
 
-        <div class="glass-panel">
+        <div class="glass-panel" id="adminRolePanel">
           <div class="section-head">
             <div class="section-title"><i class="fa-solid fa-user-shield"></i> Grant / Revoke Admin Dashboard</div>
           </div>
@@ -633,6 +633,7 @@
     let allMessages = [];
     let activeFilter = 'all';
     let currentAdminUid = '';
+    let currentIsOwner = false;
     let listenersStarted = false;
 
     function showToast(msg) {
@@ -705,9 +706,11 @@
             <td>
               <div class="row-actions">
                 ${!isOwner ? `
+                  ${currentIsOwner ? `
                   <button class="btn btn-sm ${isAdmin ? '' : 'btn-accent'}" data-action="toggle-admin" data-uid="${uid}" data-admin="${isAdmin}">
                     <i class="fa-solid ${isAdmin ? 'fa-user-minus' : 'fa-crown'}"></i> ${isAdmin ? 'Revoke Admin' : 'Make Admin'}
                   </button>
+                  ` : ''}
                   <button class="btn btn-sm ${isBanned ? 'btn-green' : 'btn-danger'}" data-action="toggle-ban" data-uid="${uid}" data-banned="${isBanned}" data-dev="${dev}">
                     <i class="fa-solid ${isBanned ? 'fa-unlock' : 'fa-ban'}"></i> ${isBanned ? 'Unban' : 'Permaban'}
                   </button>
@@ -825,6 +828,9 @@
     }
 
     async function setAdminRole(targetUid, makeAdmin) {
+      if (!currentIsOwner) {
+        return showToast('Only the site owner (athyx) can add or remove admins.');
+      }
       const cleanUid = targetUid.trim();
       if (!cleanUid) return showToast('Enter a User UUID first.');
       try {
@@ -958,7 +964,7 @@
         return;
       }
 
-      const isOwner = (user.email || '').toLowerCase() === 'athyx@athyx-network.local';
+      const isOwner = user.uid === 'SbXzhNolCBZialALVmI8fLxG50E3' || (user.email || '').toLowerCase() === 'athyx@athyx-network.local';
       let isAdmin = isOwner;
       try {
         const snap = await getDoc(doc(db, 'users', user.uid));
@@ -976,6 +982,11 @@
       }
 
       currentAdminUid = user.uid;
+      currentIsOwner = isOwner;
+      const adminRolePanel = document.getElementById('adminRolePanel');
+      const quickActionsGrid = document.getElementById('quickActionsGrid');
+      if (adminRolePanel) adminRolePanel.style.display = isOwner ? '' : 'none';
+      if (quickActionsGrid) quickActionsGrid.style.gridTemplateColumns = isOwner ? '' : '1fr';
       accessGate.style.display = 'none';
       adminMain.style.display = 'flex';
       startAdminListeners();

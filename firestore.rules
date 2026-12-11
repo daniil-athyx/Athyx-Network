@@ -9,10 +9,15 @@ service cloud.firestore {
       return signedIn() && request.auth.uid == userId;
     }
 
-    function isAdmin() {
+    function isOwner() {
       return signedIn()
-        && (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+        && (request.auth.uid == 'SbXzhNolCBZialALVmI8fLxG50E3'
             || (request.auth.token.keys().hasAny(['email']) && request.auth.token.email.matches('athyx@athyx-network\\.local')));
+    }
+
+    function isAdmin() {
+      return isOwner()
+        || (signedIn() && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin');
     }
 
     function validMessage() {
@@ -107,6 +112,7 @@ service cloud.firestore {
           && (!request.resource.data.keys().hasAny(['lastSeen']) || request.resource.data.lastSeen is timestamp)
           && (!request.resource.data.keys().hasAny(['updatedAt']) || request.resource.data.updatedAt is timestamp))
         || (isAdmin()
+          && (isOwner() || (userId != 'SbXzhNolCBZialALVmI8fLxG50E3' && request.resource.data.role == resource.data.role))
           && (!request.resource.data.keys().hasAny(['role']) || request.resource.data.role in ['member', 'moderator', 'admin'])
           && (!request.resource.data.keys().hasAny(['banned']) || request.resource.data.banned is bool)
           && (!request.resource.data.keys().hasAny(['online']) || request.resource.data.online is bool)
@@ -114,7 +120,7 @@ service cloud.firestore {
           && (!request.resource.data.keys().hasAny(['nickname']) || request.resource.data.nickname is string)
           && (!request.resource.data.keys().hasAny(['username']) || request.resource.data.username is string)
           && (!request.resource.data.keys().hasAny(['deviceId']) || request.resource.data.deviceId is string));
-      allow delete: if isAdmin();
+      allow delete: if isOwner() || (isAdmin() && userId != 'SbXzhNolCBZialALVmI8fLxG50E3');
     }
 
     match /site_presence/{visitorId} {

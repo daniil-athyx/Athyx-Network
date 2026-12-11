@@ -41,59 +41,6 @@
       flex-direction: column;
     }
 
-    /* Pitch-Black Frosted Glass Top Bar */
-    .admin-topbar {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      height: 58px;
-      padding: 0 24px;
-      background: rgba(255, 255, 255, 0.03);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-
-    .topbar-left {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
-    .topbar-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: var(--accent-dim, rgba(255, 255, 255, 0.12));
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      color: var(--accent, #ffffff);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 15px;
-    }
-
-    .topbar-title {
-      font-family: "Outfit", sans-serif;
-      font-size: 18px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-
-    .topbar-badge {
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(0, 0, 0, 0.6);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--accent, #ffffff);
-    }
-
     /* Main Content */
     .admin-body {
       width: 100%;
@@ -473,14 +420,6 @@
 
 <body>
   <div class="admin-shell" id="adminShell">
-    <header class="admin-topbar">
-      <div class="topbar-left">
-        <div class="topbar-icon"><i class="fa-solid fa-shield-halved"></i></div>
-        <div class="topbar-title">Athyx Admin Dashboard</div>
-      </div>
-      <div class="topbar-badge" id="adminUserBadge">Verifying admin...</div>
-    </header>
-
     <div class="glass-panel gate-screen" id="accessGate" style="margin-top: 80px;">
       <i class="fa-solid fa-lock"></i>
       <h2 id="gateTitle" style="font-family: Outfit, sans-serif;">Checking Admin Permissions...</h2>
@@ -687,7 +626,6 @@
     const gateTitle = document.getElementById('gateTitle');
     const gateSub = document.getElementById('gateSub');
     const adminMain = document.getElementById('adminMain');
-    const adminUserBadge = document.getElementById('adminUserBadge');
     const toastEl = document.getElementById('toast');
 
     let allUsers = [];
@@ -1017,7 +955,6 @@
         accessGate.style.display = 'flex';
         gateTitle.textContent = 'Sign In Required';
         gateSub.textContent = 'Please sign in with an administrator account to access the Admin Dashboard.';
-        adminUserBadge.textContent = 'Not signed in';
         return;
       }
 
@@ -1035,12 +972,10 @@
         accessGate.style.display = 'flex';
         gateTitle.textContent = 'Access Denied';
         gateSub.textContent = 'Your account does not have administrator permissions.';
-        adminUserBadge.textContent = user.displayName || 'Member';
         return;
       }
 
       currentAdminUid = user.uid;
-      adminUserBadge.textContent = `Admin • ${user.displayName || 'athyx'}`;
       accessGate.style.display = 'none';
       adminMain.style.display = 'flex';
       startAdminListeners();

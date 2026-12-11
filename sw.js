@@ -73,7 +73,9 @@ self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then(cacheNames => {
             return Promise.all(
-                cacheNames.map(cacheName => caches.delete(cacheName))
+                cacheNames
+                    .filter(cacheName => cacheName !== 'athyx-sw-config-v1')
+                    .map(cacheName => caches.delete(cacheName))
             );
         }).then(() => self.clients.claim())
     );
@@ -357,7 +359,33 @@ self.addEventListener("fetch", (event) => {
                     } catch (e) { }
                 }
                 try {
-                    return await scramjet.fetch(event);
+                    const proxyRes = await scramjet.fetch(event);
+                    if (wispConfig.userAgent && proxyRes && proxyRes.headers) {
+                        const ct = (proxyRes.headers.get('content-type') || '').toLowerCase();
+                        if (ct.includes('text/html')) {
+                            try {
+                                const html = await proxyRes.text();
+                                const uaJson = JSON.stringify(wispConfig.userAgent);
+                                const plat = /iPhone|iPad/i.test(wispConfig.userAgent) ? 'iPhone'
+                                    : (/Android/i.test(wispConfig.userAgent) ? 'Linux armv8l'
+                                    : (/Macintosh|Mac OS X/i.test(wispConfig.userAgent) ? 'MacIntel' : 'Win32'));
+                                const platJson = JSON.stringify(plat);
+                                const uaScript = `<script>(function(){var u=${uaJson},p=${platJson};try{Object.defineProperty(Navigator.prototype,'userAgent',{get:function(){return u;},configurable:true});Object.defineProperty(Navigator.prototype,'appVersion',{get:function(){return u.replace(/^Mozilla\\//,'');},configurable:true});Object.defineProperty(Navigator.prototype,'platform',{get:function(){return p;},configurable:true});}catch(e){}try{Object.defineProperty(navigator,'userAgent',{get:function(){return u;},configurable:true});Object.defineProperty(navigator,'platform',{get:function(){return p;},configurable:true});}catch(e){}})();</script>`;
+                                const patched = /<head[^>]*>/i.test(html)
+                                    ? html.replace(/<head[^>]*>/i, (m) => m + uaScript)
+                                    : uaScript + html;
+                                const newHeaders = new Headers(proxyRes.headers);
+                                newHeaders.delete('content-length');
+                                newHeaders.delete('content-encoding');
+                                return new Response(patched, {
+                                    status: proxyRes.status,
+                                    statusText: proxyRes.statusText,
+                                    headers: newHeaders
+                                });
+                            } catch (_) {}
+                        }
+                    }
+                    return proxyRes;
                 } catch (err) {
                     console.error('[Scramjet SW] Proxy request failed:', err);
                     if (!requestFallbackEnabled) {
@@ -410,6 +438,34 @@ self.addEventListener("fetch", (event) => {
 });
 
 let wispConfig = {};
+
+async function loadPersistedSwConfig() {
+    try {
+        const cache = await caches.open('athyx-sw-config-v1');
+        const res = await cache.match('/__athyx_sw_config__');
+        if (res) {
+            const saved = await res.json();
+            if (saved && typeof saved === 'object') {
+                if (saved.wispurl && !wispConfig.wispurl) wispConfig.wispurl = saved.wispurl;
+                if (typeof saved.adblock === 'boolean' && typeof wispConfig.adblock !== 'boolean') wispConfig.adblock = saved.adblock;
+                if (typeof saved.userAgent === 'string' && !wispConfig.userAgent) wispConfig.userAgent = saved.userAgent;
+            }
+        }
+    } catch (_) {}
+}
+
+async function savePersistedSwConfig() {
+    try {
+        const cache = await caches.open('athyx-sw-config-v1');
+        await cache.put('/__athyx_sw_config__', new Response(JSON.stringify({
+            wispurl: wispConfig.wispurl || '',
+            adblock: !!wispConfig.adblock,
+            userAgent: wispConfig.userAgent || ''
+        }), { headers: { 'content-type': 'application/json' } }));
+    } catch (_) {}
+}
+
+loadPersistedSwConfig();
 
 const AD_DOMAINS = [
     'doubleclick.net', 'google-analytics.com', 'googlesyndication.com',
@@ -484,6 +540,7 @@ self.addEventListener("message", ({ data }) => {
         if (data.hasOwnProperty('userAgent')) {
             wispConfig.userAgent = typeof data.userAgent === 'string' ? data.userAgent.trim() : '';
         }
+        savePersistedSwConfig();
     }
 });
 

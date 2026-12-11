@@ -188,6 +188,21 @@ async function rotateFallbackWisp() {
     return nextWisp;
 }
 
+let scramjetConfigPromise = null;
+function ensureScramjetConfig() {
+    if (!scramjetConfigPromise) {
+        scramjetConfigPromise = (async () => {
+            try {
+                await scramjet.loadConfig();
+            } catch (_) {}
+            if (!scramjet.config) {
+                scramjet.config = defaultScramjetConfig;
+            }
+        })();
+    }
+    return scramjetConfigPromise;
+}
+
 self.addEventListener("fetch", (event) => {
     const prefix = `${self.location.origin}/scramjet/JS/scramjet/`;
     const wasmUrl = `${self.location.origin}/scramjet/JS/scramjet.wasm.wasm`;
@@ -224,10 +239,7 @@ self.addEventListener("fetch", (event) => {
                 return fetch(event.request);
             }
 
-            await scramjet.loadConfig();
-            if (!scramjet.config) {
-                scramjet.config = defaultScramjetConfig;
-            }
+            await ensureScramjetConfig();
             if (scramjet.route(event)) {
                 if (reqUrlStr.startsWith(prefix)) {
                     try {
@@ -336,6 +348,8 @@ self.addEventListener("message", ({ data }) => {
             if (scramjet.client && oldWisp && oldWisp !== data.wispurl) {
                 scramjet.client = null; // Force recreation on next request to avoid transport errors
             }
+            // Pre-warm WISP transport connection immediately so first navigation has zero handshake lag
+            ensureBareClient(Boolean(oldWisp && oldWisp !== data.wispurl)).catch(() => {});
         }
         if (data.hasOwnProperty('adblock')) {
             wispConfig.adblock = data.adblock;

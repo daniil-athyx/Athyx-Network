@@ -406,18 +406,72 @@
 
     input.bar {
       font-family: var(--font-sans);
-      padding: 8px 16px;
+      padding: 8px 14px;
       border: 1px solid rgba(255, 255, 255, 0.1);
       outline: none;
       color: var(--text);
       border-radius: 12px;
-      flex: 1;
+      flex: 1 1 260px;
+      min-width: 150px;
+      max-width: 520px;
       background: rgba(255, 255, 255, 0.05);
       backdrop-filter: blur(16px);
       -webkit-backdrop-filter: blur(16px);
-      font-size: 0.92rem;
+      font-size: 0.9rem;
       transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
       height: 36px;
+    }
+
+    .nav-app-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+
+    .nav button.nav-app-btn {
+      padding: 0;
+      width: 36px;
+      min-width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .nav button.nav-app-btn.active {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: var(--accent);
+      color: #ffffff;
+      box-shadow: 0 0 12px var(--accent-dim);
+    }
+
+    .nav-app-divider {
+      width: 1px;
+      height: 20px;
+      background: rgba(255, 255, 255, 0.12);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 900px) {
+      input.bar {
+        max-width: none;
+        min-width: 110px;
+      }
+      .nav-app-group {
+        gap: 4px;
+      }
+      .nav button.nav-app-btn {
+        width: 32px;
+        min-width: 32px;
+        height: 32px;
+        font-size: 0.84rem;
+      }
+    }
     }
 
     input.bar:hover {
@@ -1566,8 +1620,36 @@
       <button id="reload-btn" title="Reload"><i class="fa-solid fa-rotate-right"></i></button>
       <input class="bar" id="address-bar" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
         placeholder="ath://home">
-      <button id="devtools-btn" title="Developer Tools"><i class="fa-solid fa-code"></i></button>
-      <button id="wisp-settings-btn" title="Proxy Settings"><i class="fa-solid fa-cog"></i></button>
+      <div class="nav-app-group" role="navigation" aria-label="Main Navigation">
+        <button class="nav-app-btn dock-item active" data-tab="home" onclick="navigateRoute('ath://home')" title="Home">
+          <i class="fa-solid fa-house"></i>
+        </button>
+        <button class="nav-app-btn dock-item" data-tab="games" onclick="navigateRoute('ath://games')" title="Games">
+          <i class="fa-solid fa-gamepad"></i>
+        </button>
+        <button class="nav-app-btn dock-item" data-tab="apps" onclick="navigateRoute('ath://apps')" title="Apps">
+          <i class="fa-solid fa-shapes"></i>
+        </button>
+        <button class="nav-app-btn dock-item" data-tab="ai" onclick="navigateRoute('ath://ai')" title="AI Assistant">
+          <i class="fa-solid fa-robot"></i>
+        </button>
+        <button class="nav-app-btn dock-item" data-tab="cloud" onclick="navigateRoute('ath://cloud')" title="Proxy/Cloud Games">
+          <i class="fa-solid fa-cloud"></i>
+        </button>
+        <button class="nav-app-btn dock-item" data-tab="music" onclick="navigateRoute('ath://music')" title="Music">
+          <i class="fa-solid fa-music"></i>
+        </button>
+        <button class="nav-app-btn dock-item" data-tab="chat" onclick="navigateRoute('ath://chat')" title="Chat">
+          <i class="fa-solid fa-comments"></i>
+        </button>
+        <div class="nav-app-divider"></div>
+        <button class="nav-app-btn dock-item" data-tab="settings" onclick="navigateRoute('ath://settings')" title="Settings">
+          <i class="fa-solid fa-sliders"></i>
+        </button>
+        <button class="nav-app-btn dock-item" id="dock-admin-btn" data-tab="admin" onclick="navigateRoute('ath://admin')" title="Admin Dashboard" style="display: none;">
+          <i class="fa-solid fa-shield-halved"></i>
+        </button>
+      </div>
     </div>
 
     <!-- Loading Bar -->
@@ -1579,80 +1661,8 @@
     <div class="iframe-container" id="iframe-container"></div>
   </div>
 
-  <!-- Bottom Dock Autohide Trigger Zone -->
-  <div class="dock-trigger-zone" id="dockTriggerZone"></div>
-
-  <!-- Bottom Floating App Bar (Dock) -->
-  <div class="dock-wrapper dock-hidden" id="dockNav" role="navigation" aria-label="Main Navigation">
-    <button class="dock-item active" data-tab="home" onclick="navigateRoute('ath://home')" title="Home">
-      <i class="fa-solid fa-house"></i>
-      <span>Home</span>
-    </button>
-    <button class="dock-item" data-tab="games" onclick="navigateRoute('ath://games')" title="Games">
-      <i class="fa-solid fa-gamepad"></i>
-      <span>Games</span>
-    </button>
-    <button class="dock-item" data-tab="apps" onclick="navigateRoute('ath://apps')" title="Apps">
-      <i class="fa-solid fa-shapes"></i>
-      <span>Apps</span>
-    </button>
-    <button class="dock-item" data-tab="ai" onclick="navigateRoute('ath://ai')" title="AI Assistant">
-      <i class="fa-solid fa-robot"></i>
-      <span>AI</span>
-    </button>
-    <button class="dock-item" data-tab="cloud" onclick="navigateRoute('ath://cloud')" title="Proxy/Cloud Games">
-      <i class="fa-solid fa-cloud"></i>
-      <span>Proxy/Cloud</span>
-    </button>
-    <button class="dock-item" data-tab="music" onclick="navigateRoute('ath://music')" title="Music">
-      <i class="fa-solid fa-music"></i>
-      <span>Music</span>
-    </button>
-    <button class="dock-item" data-tab="chat" onclick="navigateRoute('ath://chat')" title="Chat">
-      <i class="fa-solid fa-comments"></i>
-      <span>Chat</span>
-    </button>
-    <div class="dock-separator"></div>
-    <button class="dock-item" data-tab="settings" onclick="navigateRoute('ath://settings')" title="Settings">
-      <i class="fa-solid fa-sliders"></i>
-      <span>Settings</span>
-    </button>
-    <button class="dock-item" id="dock-admin-btn" data-tab="admin" onclick="navigateRoute('ath://admin')" title="Admin Dashboard" style="display: none;">
-      <i class="fa-solid fa-shield-halved"></i>
-      <span>Admin</span>
-    </button>
-  </div>
-
-  <!-- Bottom Dock Glow Indicator -->
-  <div class="dock-glow-indicator" id="dockGlowIndicator" aria-hidden="true">
-    <div class="dock-glow-pill"></div>
-  </div>
-
   <div id="global-notification-container"
     style="position:fixed; top:96px; left:20px; z-index:9999; display:flex; flex-direction:column; gap:10px; pointer-events:none;">
-  </div>
-
-  <!-- WISP Settings Modal -->
-  <div class="wisp-settings-modal modal-overlay hidden" id="wisp-settings-modal">
-    <div class="modal-container wisp-settings-container">
-      <div class="modal-header">
-        <h3>Proxy Settings</h3>
-        <button class="modal-close-btn" id="close-wisp-modal" title="Close Settings">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor">
-            <path d="M18 6 6 18M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-      <div class="modal-body" style="max-height: 320px; overflow-y: auto;">
-        <div class="predefined-wisps" id="dynamic-wisps-container">
-          <div style="font-size: 13px; color: var(--text-muted); padding: 10px;">Loading WISP proxy servers...</div>
-        </div>
-      </div>
-      <div class="modal-footer">
-        <button class="btn btn-secondary" id="close-wisp-modal-footer">Close</button>
-        <button class="btn btn-primary" id="apply-wisp-btn" disabled>Apply Changes</button>
-      </div>
-    </div>
   </div>
 
   <script>
@@ -1813,7 +1823,6 @@
     const iframeContainer = document.getElementById("iframe-container");
     const addressBar = document.getElementById("address-bar");
     const loadingBar = document.getElementById("loading-bar");
-    const dockNav = document.getElementById("dockNav");
 
     function getActiveTab() {
       return tabs.find(t => t.id === activeTabId);
@@ -2071,10 +2080,6 @@
         } catch (e) { }
 
         try {
-          bindIframeMouseEvents(iframe);
-        } catch (e) { }
-
-        try {
           trapProxiedNewTabs(iframe, tab);
         } catch (e) { }
 
@@ -2276,17 +2281,6 @@
       });
       updateTabsUI();
       updateAddressBar();
-
-      // Check if the newly active tab has an active game/app
-      const activeTab = getActiveTab();
-      if (activeTab && activeTab.isGameActive) {
-        isGameFullscreenActive = true;
-        dockNav.classList.add("dock-game-hidden");
-      } else {
-        isGameFullscreenActive = false;
-        dockNav.classList.remove("dock-game-hidden");
-        showDock();
-      }
     }
 
     function closeTab(tabId) {
@@ -2491,27 +2485,6 @@
       }
     });
 
-    document.getElementById("devtools-btn").onclick = () => {
-      const activeTab = getActiveTab();
-      if (!activeTab || !activeTab.frame.contentWindow) return;
-      try {
-        const win = activeTab.frame.contentWindow;
-        if (win.eruda) {
-          win.eruda.destroy();
-          delete win.eruda;
-        } else {
-          const s = win.document.createElement("script");
-          s.src = "https://cdn.jsdelivr.net/npm/eruda";
-          s.onload = () => {
-            if (win.eruda) { win.eruda.init(); win.eruda.show(); }
-          };
-          win.document.head.appendChild(s);
-        }
-      } catch (e) {
-        alert("Developer tools cannot be attached to cross-origin frames.");
-      }
-    };
-
     // Message handler for inter-frame communication
     window.addEventListener("message", (event) => {
       if (!event.data) return;
@@ -2538,137 +2511,23 @@
         }
         updateTabsUI();
         updateAddressBar();
-
-        const activeTab = getActiveTab();
-        if (activeTab && activeTab.isGameActive) {
-          isGameFullscreenActive = true;
-          dockNav.classList.add("dock-game-hidden");
-        } else {
-          isGameFullscreenActive = false;
-          dockNav.classList.remove("dock-game-hidden");
-          showDock();
-        }
-      } else if (event.data.action === "athyx_dock_position_change") {
-        setDockPosition(event.data.position || "bottom");
-      } else if (event.data.action === "athyx_compact_dock_change") {
-        setCompactDock(!!event.data.compact);
-      }
-    });
-
-    // WISP Proxy Settings Modal
-    const wispModal = document.getElementById("wisp-settings-modal");
-    document.getElementById("wisp-settings-btn").onclick = () => {
-      wispModal.classList.remove("hidden");
-      loadWisps();
-    };
-    document.getElementById("close-wisp-modal").onclick = () => wispModal.classList.add("hidden");
-    document.getElementById("close-wisp-modal-footer").onclick = () => wispModal.classList.add("hidden");
-
-    let selectedWispUrl = null;
-    function pingWispServer(url, timeoutMs = 3000) {
-      return new Promise((resolve) => {
-        const start = performance.now();
-        let done = false;
-        const finish = (ok, ms) => {
-          if (done) return;
-          done = true;
-          resolve({ url, ok, ms: ok ? Math.round(ms) : Infinity });
-        };
-        try {
-          const ws = new WebSocket(url);
-          const t = setTimeout(() => { try { ws.close(); } catch (_) {} finish(false, Infinity); }, timeoutMs);
-          ws.onopen = () => { clearTimeout(t); const ms = performance.now() - start; try { ws.close(); } catch (_) {} finish(true, ms); };
-          ws.onerror = () => { clearTimeout(t); try { ws.close(); } catch (_) {} finish(false, Infinity); };
-        } catch (_) {
-          finish(false, Infinity);
-        }
-      });
-    }
-
-    async function loadWisps() {
-      const container = document.getElementById("dynamic-wisps-container");
-      try {
-        const res = await fetch("wisp.txt?v=" + Date.now());
-        if (!res.ok) throw new Error("fetch failed");
-        const txt = await res.text();
-        const urls = txt.split("\n").map(l => l.trim()).filter(l => l.startsWith("ws"));
-        container.innerHTML = "";
-        const cur = localStorage.getItem("proxServer") || (typeof _CONFIG !== 'undefined' ? _CONFIG.wispurl : "wss://girlspreples.org/wi/");
-
-        // Auto-Select Fastest button
-        const autoBtn = document.createElement("button");
-        autoBtn.type = "button";
-        autoBtn.className = "wisp-option";
-        autoBtn.style.cssText = "width:100%;justify-content:space-between;border-color:rgba(255,255,255,0.22);margin-bottom:6px;cursor:pointer;";
-        autoBtn.innerHTML = `<div class="wisp-option-name"><i class="fa-solid fa-bolt" style="margin-right:6px;"></i>Auto-Select Fastest Server</div><span style="font-size:12px;opacity:0.75;">Testing...</span>`;
-        container.appendChild(autoBtn);
-
-        const rowMap = new Map();
-        urls.forEach(u => {
-          const opt = document.createElement("div");
-          opt.className = `wisp-option ${u === cur ? "selected" : ""}`;
-          opt.style.cssText = "display:flex;align-items:center;justify-content:space-between;gap:10px;";
-          opt.innerHTML = `<div class="wisp-option-name">${new URL(u).hostname}</div><span class="wisp-ping" style="font-size:12px;color:var(--text-muted);">...</span>`;
-          opt.onclick = () => {
-            document.querySelectorAll(".wisp-option").forEach(o => o.classList.remove("selected"));
-            opt.classList.add("selected");
-            selectedWispUrl = u;
-            document.getElementById("apply-wisp-btn").removeAttribute("disabled");
-          };
-          container.appendChild(opt);
-          rowMap.set(u, opt);
-        });
-
-        // Ping all WISP servers in parallel and display live latency
-        const results = await Promise.all(urls.map(u => pingWispServer(u, 3000)));
-        results.forEach(r => {
-          const row = rowMap.get(r.url);
-          if (!row) return;
-          const badge = row.querySelector(".wisp-ping");
-          if (badge) {
-            if (r.ok) {
-              badge.textContent = `${r.ms} ms`;
-              badge.style.color = r.ms < 150 ? "#4ade80" : (r.ms < 350 ? "#facc15" : "#fb923c");
-            } else {
-              badge.textContent = "Offline";
-              badge.style.color = "#f87171";
-            }
-          }
-        });
-
-        const fastest = results.filter(r => r.ok).sort((a, b) => a.ms - b.ms)[0];
-        const autoLabel = autoBtn.querySelector("span");
-        if (fastest) {
-          if (autoLabel) {
-            autoLabel.textContent = `${new URL(fastest.url).hostname} (${fastest.ms} ms)`;
-            autoLabel.style.color = "#4ade80";
-          }
-          autoBtn.onclick = () => {
-            const row = rowMap.get(fastest.url);
-            if (row) row.click();
-            document.getElementById("apply-wisp-btn").click();
-          };
-        } else if (autoLabel) {
-          autoLabel.textContent = "No servers responded";
-          autoLabel.style.color = "#f87171";
-        }
-      } catch (e) {
-        container.innerHTML = '<div style="font-size:13px; color:var(--text-muted); padding:10px;">Using active WISP proxy: wss://girlspreples.org/wi/</div>';
-      }
-    }
-
-    document.getElementById("apply-wisp-btn").onclick = () => {
-      if (selectedWispUrl) {
-        localStorage.setItem("proxServer", selectedWispUrl);
-        if (bareMuxConn) {
-          bareMuxConn.setTransport('/scramjet/Ep/index.mjs', [{ wisp: selectedWispUrl }]);
+      } else if (event.data.action === "athyx_wisp_change" && event.data.wispurl) {
+        const newWisp = event.data.wispurl;
+        localStorage.setItem("proxServer", newWisp);
+        if (typeof bareMuxConn !== "undefined" && bareMuxConn) {
+          try {
+            bareMuxConn.setTransport('/scramjet/Ep/index.mjs', [{ wisp: newWisp }]);
+          } catch (e) { }
         }
         if (navigator.serviceWorker && navigator.serviceWorker.controller) {
-          navigator.serviceWorker.controller.postMessage({ type: "config", wispurl: selectedWispUrl });
+          navigator.serviceWorker.controller.postMessage({ type: "config", wispurl: newWisp });
+        } else if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+          navigator.serviceWorker.ready.then(reg => {
+            if (reg.active) reg.active.postMessage({ type: "config", wispurl: newWisp });
+          }).catch(() => {});
         }
-        wispModal.classList.add("hidden");
       }
-    };
+    });
 
     // Panic Key
     window.addEventListener("keydown", (e) => {
@@ -2680,127 +2539,6 @@
         window.location.href = panicUrl;
       }
     });
-
-
-
-    // Autohide Bottom/Side Dock Logic & Position Settings
-    let dockHideTimeout = null;
-    let isMouseOverDock = false;
-    let isGameFullscreenActive = false;
-    const dockTriggerZone = document.getElementById("dockTriggerZone");
-    let currentDockPosition = localStorage.getItem("athyx_dock_position") || "bottom";
-
-    function setCompactDock(isCompact) {
-      if (isCompact) {
-        dockNav.classList.add("dock-compact");
-      } else {
-        dockNav.classList.remove("dock-compact");
-      }
-    }
-
-    function setDockPosition(pos) {
-      if (pos !== "bottom" && pos !== "left" && pos !== "right") pos = "bottom";
-      currentDockPosition = pos;
-      localStorage.setItem("athyx_dock_position", pos);
-
-      dockNav.classList.remove("dock-pos-left", "dock-pos-right");
-      if (dockTriggerZone) dockTriggerZone.classList.remove("trigger-pos-left", "trigger-pos-right");
-      const glowIndicator = document.getElementById("dockGlowIndicator");
-      if (glowIndicator) glowIndicator.classList.remove("indicator-pos-left", "indicator-pos-right");
-
-      if (pos === "left") {
-        dockNav.classList.add("dock-pos-left");
-        if (dockTriggerZone) dockTriggerZone.classList.add("trigger-pos-left");
-        if (glowIndicator) glowIndicator.classList.add("indicator-pos-left");
-      } else if (pos === "right") {
-        dockNav.classList.add("dock-pos-right");
-        if (dockTriggerZone) dockTriggerZone.classList.add("trigger-pos-right");
-        if (glowIndicator) glowIndicator.classList.add("indicator-pos-right");
-      }
-      showDock();
-    }
-
-    function showDock() {
-      if (isGameFullscreenActive) return;
-      if (dockHideTimeout) {
-        clearTimeout(dockHideTimeout);
-        dockHideTimeout = null;
-      }
-      dockNav.classList.remove("dock-hidden");
-    }
-
-    function hideDock() {
-      if (isMouseOverDock || isGameFullscreenActive) return;
-      if (dockHideTimeout) {
-        clearTimeout(dockHideTimeout);
-        dockHideTimeout = null;
-      }
-      dockNav.classList.add("dock-hidden");
-    }
-
-    function handleGlobalMouseMove(clientX, clientY) {
-      if (isGameFullscreenActive) return;
-
-      let shouldShow = false;
-      if (currentDockPosition === "left") {
-        shouldShow = clientX <= 85;
-      } else if (currentDockPosition === "right") {
-        shouldShow = clientX >= window.innerWidth - 85;
-      } else {
-        // bottom
-        shouldShow = clientY >= window.innerHeight - 85;
-      }
-
-      if (shouldShow) {
-        showDock();
-      } else {
-        hideDock();
-      }
-    }
-
-    function bindIframeMouseEvents(iframe) {
-      try {
-        const win = iframe.contentWindow;
-        const doc = iframe.contentDocument || win?.document;
-        if (doc) {
-          doc.addEventListener("mousemove", (e) => {
-            const rect = iframe.getBoundingClientRect();
-            handleGlobalMouseMove(e.clientX + rect.left, e.clientY + rect.top);
-          }, { passive: true });
-        }
-      } catch (e) { }
-    }
-
-    window.addEventListener("mousemove", (e) => {
-      handleGlobalMouseMove(e.clientX, e.clientY);
-    }, { passive: true });
-
-    window.addEventListener("touchstart", (e) => {
-      const touch = e.touches[0];
-      if (touch) handleGlobalMouseMove(touch.clientX, touch.clientY);
-    }, { passive: true });
-
-    if (dockTriggerZone) {
-      dockTriggerZone.addEventListener("mouseenter", showDock);
-      dockTriggerZone.addEventListener("mousemove", showDock);
-    }
-
-    dockNav.addEventListener("mouseenter", () => {
-      isMouseOverDock = true;
-      showDock();
-    });
-
-    dockNav.addEventListener("mouseleave", () => {
-      isMouseOverDock = false;
-      hideDock();
-    });
-
-    // Apply saved dock settings on startup
-    setDockPosition(currentDockPosition);
-    const savedCompact = localStorage.getItem("athyx_compact_dock") !== "false";
-    setCompactDock(savedCompact);
-    // Keep dock hidden by default on load
-    hideDock();
 
     // Initialize initial tab with home
     createTab('ath://home', true);

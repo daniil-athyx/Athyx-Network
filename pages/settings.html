@@ -913,6 +913,141 @@
     #themeColorPickerContainer:active {
       transform: scale(0.95);
     }
+
+    /* Proxy / WISP Server List Styles */
+    .wisp-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .wisp-custom-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .wisp-custom-input {
+      flex: 1;
+      min-width: 220px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text, #ffffff);
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .wisp-custom-input:focus {
+      border-color: var(--accent, #0affce);
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .wisp-server-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .wisp-server-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .wisp-server-item:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .wisp-server-item.selected {
+      background: rgba(255, 255, 255, 0.09);
+      border-color: var(--accent, #0affce);
+      box-shadow: 0 0 14px var(--accent-dim, rgba(10, 255, 206, 0.16));
+    }
+
+    .wisp-server-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .wisp-server-host {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text, #ffffff);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .wisp-server-url {
+      font-size: 12px;
+      color: var(--text-muted, #94a3b8);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .wisp-custom-tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--text, #ffffff);
+      letter-spacing: 0.3px;
+    }
+
+    .wisp-server-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .wisp-ping-badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-muted, #94a3b8);
+      min-width: 64px;
+      text-align: center;
+    }
+
+    .wisp-remove-btn {
+      background: rgba(248, 113, 113, 0.12);
+      border: 1px solid rgba(248, 113, 113, 0.28);
+      color: #f87171;
+      border-radius: 8px;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .wisp-remove-btn:hover {
+      background: rgba(248, 113, 113, 0.25);
+    }
   </style>
 </head>
 
@@ -942,6 +1077,12 @@
           <button class="nav-item" id="nav-customize" onclick="switchTab('customize')" role="tab" aria-selected="false">
             <i class="fa-solid fa-palette"></i>
             <span>Customize</span>
+          </button>
+        </li>
+        <li>
+          <button class="nav-item" id="nav-proxy" onclick="switchTab('proxy')" role="tab" aria-selected="false">
+            <i class="fa-solid fa-network-wired"></i>
+            <span>Proxy</span>
           </button>
         </li>
         <li>
@@ -1123,37 +1264,6 @@
             </div>
           </div>
 
-          <!-- App Bar Position -->
-          <div class="setting-row" data-search-keys="app bar position dock placement bottom left right">
-            <div class="setting-info">
-              <span class="setting-title">App Bar Position</span>
-              <span class="setting-desc">Choose where the navigation app bar is placed on your screen.</span>
-            </div>
-            <div class="setting-control">
-              <div class="segmented-control" id="dockPositionSegmented" data-mode="bottom">
-                <div class="segment-highlighter"></div>
-                <div class="segment" id="seg-dock-bottom" onclick="setDockPositionSetting('bottom')">Bottom</div>
-                <div class="segment" id="seg-dock-left" onclick="setDockPositionSetting('left')">Left</div>
-                <div class="segment" id="seg-dock-right" onclick="setDockPositionSetting('right')">Right</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Compact Dock Mode -->
-          <div class="setting-row" data-search-keys="compact mode navigation dock selection bar icons">
-            <div class="setting-info">
-              <span class="setting-title">Compact Selection Bar</span>
-              <span class="setting-desc">Display navigation bar with icons only for maximum screen space.</span>
-            </div>
-            <div class="setting-control">
-              <div class="toggle-switch" id="compactDockToggle" onclick="toggleCompactDock()" role="switch"
-                aria-checked="false">
-                <div class="toggle-knob"></div>
-              </div>
-            </div>
-          </div>
-
-
           <!-- Flying Particles Mode -->
           <div class="setting-row" data-search-keys="flying particles background animation">
             <div class="setting-info">
@@ -1167,6 +1277,52 @@
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- ================= PROXY SECTION ================= -->
+      <section class="tab-section" id="section-proxy" style="display: none;">
+        <div class="settings-card">
+
+          <!-- Add Custom WISP Server -->
+          <div class="setting-row" style="flex-direction: column; align-items: stretch; gap: 12px;"
+            data-search-keys="proxy wisp custom server add wss url">
+            <div class="setting-info">
+              <span class="setting-title">Add Custom WISP Server</span>
+              <span class="setting-desc">Add your own WISP WebSocket endpoint (must start with wss:// or ws://).</span>
+            </div>
+            <div class="wisp-custom-row">
+              <input type="text" id="customWispInput" class="wisp-custom-input"
+                placeholder="wss://your-wisp-server.com/wisp/" autocomplete="off" spellcheck="false"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomWispServer();}">
+              <button class="btn-action btn-secondary" onclick="addCustomWispServer()" style="white-space: nowrap;">
+                <i class="fa-solid fa-plus"></i> Add Server
+              </button>
+            </div>
+          </div>
+
+          <!-- WISP Server Selection -->
+          <div class="setting-row" style="flex-direction: column; align-items: stretch; gap: 14px;"
+            data-search-keys="proxy wisp server list ping fastest latency switch">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+              <div class="setting-info">
+                <span class="setting-title">WISP Proxy Servers</span>
+                <span class="setting-desc" id="activeWispSubtitle">Select a WISP server to route proxied traffic.</span>
+              </div>
+              <div class="wisp-toolbar">
+                <button class="btn-action btn-secondary" id="autoSelectWispBtn" onclick="autoSelectFastestWisp()">
+                  <i class="fa-solid fa-bolt"></i> Auto-Select Fastest
+                </button>
+                <button class="btn-action btn-secondary" onclick="loadProxyWispServers()">
+                  <i class="fa-solid fa-rotate-right"></i> Refresh Pings
+                </button>
+              </div>
+            </div>
+            <div class="wisp-server-list" id="proxyWispServerList">
+              <div style="font-size: 13px; color: var(--text-muted); padding: 10px;">Loading WISP proxy servers...</div>
+            </div>
+          </div>
+
         </div>
       </section>
 
@@ -1234,6 +1390,7 @@
       const titleMap = {
         privacy: "Privacy",
         customize: "Customize",
+        proxy: "Proxy",
         advanced: "Advanced"
       };
       document.getElementById("currentTabTitle").textContent = titleMap[tabId] || "Settings";
@@ -1245,6 +1402,8 @@
           requestAnimationFrame(window.updateColorPickerState);
           setTimeout(window.updateColorPickerState, 50);
         }
+      } else if (tabId === "proxy") {
+        loadProxyWispServers();
       }
     }
 
@@ -2196,29 +2355,248 @@
         }
       });
 
-      // Render Wisps and sync with wisp.txt
-      renderWispSettings();
-      fetch(".../wisp.txt?t=" + Date.now(), { cache: "no-store" })
-        .catch(() => fetch("https://cdn.jsdelivr.net/gh/daniil-athyx/Athyx-Network@main./wisp.txt?t=" + Date.now(), { cache: "no-store" }))
-        .then(res => res && res.ok ? res.text() : "")
-        .then(text => {
-          if (text) {
-            text.split("\n").forEach(line => {
-              const url = line.trim();
-              if (url && /^wss?:\/\//i.test(url) && !DEFAULT_WISP_SERVERS.some(s => s.url === url)) {
-                try {
-                  DEFAULT_WISP_SERVERS.push({ name: new URL(url).hostname, url });
-                } catch (_) { }
-              }
-            });
-            renderWispSettings();
-          }
-          setTimeout(pingAllWispServers, 300);
-        })
-        .catch(() => {
-          setTimeout(pingAllWispServers, 400);
-        });
+      // Pre-sync WISP list on load
+      loadProxyWispServers();
     });
+
+    /* ==========================================================================
+       Proxy / WISP Server Management
+       ========================================================================== */
+    const CUSTOM_WISP_STORAGE_KEY = "athyx_custom_wisps";
+    let proxyWispLastResults = [];
+
+    function getCustomWispServers() {
+      try {
+        const raw = localStorage.getItem(CUSTOM_WISP_STORAGE_KEY);
+        const arr = raw ? JSON.parse(raw) : [];
+        return Array.isArray(arr) ? arr.filter(u => typeof u === "string" && /^wss?:\/\//i.test(u.trim())) : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveCustomWispServers(list) {
+      localStorage.setItem(CUSTOM_WISP_STORAGE_KEY, JSON.stringify(list));
+    }
+
+    function pingWispEndpoint(url, timeoutMs = 3000) {
+      return new Promise((resolve) => {
+        const start = performance.now();
+        let done = false;
+        const finish = (ok, ms) => {
+          if (done) return;
+          done = true;
+          resolve({ url, ok, ms: ok ? Math.round(ms) : Infinity });
+        };
+        try {
+          const ws = new WebSocket(url);
+          const timer = setTimeout(() => { try { ws.close(); } catch (_) {} finish(false, Infinity); }, timeoutMs);
+          ws.onopen = () => { clearTimeout(timer); const ms = performance.now() - start; try { ws.close(); } catch (_) {} finish(true, ms); };
+          ws.onerror = () => { clearTimeout(timer); try { ws.close(); } catch (_) {} finish(false, Infinity); };
+        } catch (_) {
+          finish(false, Infinity);
+        }
+      });
+    }
+
+    function selectWispServer(url, silent = false) {
+      if (!url || !/^wss?:\/\//i.test(url)) return;
+      localStorage.setItem("proxServer", url);
+
+      // Update active visual state
+      document.querySelectorAll("#proxyWispServerList .wisp-server-item").forEach(el => {
+        el.classList.toggle("selected", el.dataset.url === url);
+      });
+
+      const sub = document.getElementById("activeWispSubtitle");
+      if (sub) {
+        try {
+          sub.textContent = `Active server: ${new URL(url).hostname} (${url})`;
+        } catch (_) {
+          sub.textContent = `Active server: ${url}`;
+        }
+      }
+
+      // Notify parent index.html so BareMux + Service Worker switch live
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ action: "athyx_wisp_change", wispurl: url }, "*");
+        }
+      } catch (_) { }
+
+      if (!silent && typeof showToast === "function") {
+        let host = url;
+        try { host = new URL(url).hostname; } catch (_) { }
+        showToast(`WISP server switched to ${host}`);
+      }
+    }
+
+    function addCustomWispServer() {
+      const input = document.getElementById("customWispInput");
+      if (!input) return;
+      let val = input.value.trim();
+      if (!val) return;
+      if (!/^wss?:\/\//i.test(val)) {
+        if (typeof showToast === "function") showToast("WISP URL must start with wss:// or ws://");
+        return;
+      }
+      try {
+        new URL(val);
+      } catch (_) {
+        if (typeof showToast === "function") showToast("Please enter a valid WebSocket URL");
+        return;
+      }
+      if (!val.endsWith("/")) val += "/";
+
+      const custom = getCustomWispServers();
+      if (!custom.includes(val)) {
+        custom.push(val);
+        saveCustomWispServers(custom);
+      }
+      input.value = "";
+      selectWispServer(val);
+      loadProxyWispServers();
+    }
+
+    function removeCustomWispServer(url, ev) {
+      if (ev) ev.stopPropagation();
+      const custom = getCustomWispServers().filter(u => u !== url);
+      saveCustomWispServers(custom);
+      if (localStorage.getItem("proxServer") === url) {
+        localStorage.removeItem("proxServer");
+      }
+      if (typeof showToast === "function") showToast("Custom WISP server removed");
+      loadProxyWispServers();
+    }
+
+    function autoSelectFastestWisp() {
+      const fastest = proxyWispLastResults.filter(r => r.ok).sort((a, b) => a.ms - b.ms)[0];
+      if (fastest) {
+        selectWispServer(fastest.url);
+      } else {
+        if (typeof showToast === "function") showToast("Testing servers... please wait a moment");
+        loadProxyWispServers().then(() => {
+          const best = proxyWispLastResults.filter(r => r.ok).sort((a, b) => a.ms - b.ms)[0];
+          if (best) selectWispServer(best.url);
+        });
+      }
+    }
+
+    async function loadProxyWispServers() {
+      const listEl = document.getElementById("proxyWispServerList");
+      if (!listEl) return;
+
+      let defaultUrls = [];
+      try {
+        const res = await fetch("../wisp.txt?v=" + Date.now(), { cache: "no-store" });
+        if (res.ok) {
+          const txt = await res.text();
+          defaultUrls = txt.split("\n").map(l => l.trim()).filter(l => /^wss?:\/\//i.test(l));
+        }
+      } catch (_) { }
+
+      if (!defaultUrls.length) {
+        defaultUrls = ["wss://girlspreples.org/wi/"];
+      }
+
+      const customUrls = getCustomWispServers();
+      const allEntries = [];
+      const seen = new Set();
+
+      customUrls.forEach(u => {
+        if (!seen.has(u)) {
+          seen.add(u);
+          allEntries.push({ url: u, custom: true });
+        }
+      });
+      defaultUrls.forEach(u => {
+        if (!seen.has(u)) {
+          seen.add(u);
+          allEntries.push({ url: u, custom: false });
+        }
+      });
+
+      const currentUrl = localStorage.getItem("proxServer") || defaultUrls[0];
+      const sub = document.getElementById("activeWispSubtitle");
+      if (sub) {
+        try {
+          sub.textContent = `Active server: ${new URL(currentUrl).hostname} (${currentUrl})`;
+        } catch (_) {
+          sub.textContent = `Active server: ${currentUrl}`;
+        }
+      }
+
+      listEl.innerHTML = "";
+      const rowMap = new Map();
+
+      allEntries.forEach(entry => {
+        let host = entry.url;
+        try { host = new URL(entry.url).hostname; } catch (_) { }
+
+        const item = document.createElement("div");
+        item.className = "wisp-server-item" + (entry.url === currentUrl ? " selected" : "");
+        item.dataset.url = entry.url;
+        item.onclick = () => selectWispServer(entry.url);
+
+        const mainDiv = document.createElement("div");
+        mainDiv.className = "wisp-server-main";
+
+        const hostDiv = document.createElement("div");
+        hostDiv.className = "wisp-server-host";
+        hostDiv.textContent = host;
+        if (entry.custom) {
+          const tag = document.createElement("span");
+          tag.className = "wisp-custom-tag";
+          tag.textContent = "Custom";
+          hostDiv.appendChild(tag);
+        }
+
+        const urlDiv = document.createElement("div");
+        urlDiv.className = "wisp-server-url";
+        urlDiv.textContent = entry.url;
+
+        mainDiv.appendChild(hostDiv);
+        mainDiv.appendChild(urlDiv);
+
+        const rightDiv = document.createElement("div");
+        rightDiv.className = "wisp-server-right";
+
+        const pingBadge = document.createElement("span");
+        pingBadge.className = "wisp-ping-badge";
+        pingBadge.textContent = "Testing...";
+        rightDiv.appendChild(pingBadge);
+
+        if (entry.custom) {
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "wisp-remove-btn";
+          delBtn.title = "Remove custom server";
+          delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+          delBtn.onclick = (e) => removeCustomWispServer(entry.url, e);
+          rightDiv.appendChild(delBtn);
+        }
+
+        item.appendChild(mainDiv);
+        item.appendChild(rightDiv);
+        listEl.appendChild(item);
+        rowMap.set(entry.url, pingBadge);
+      });
+
+      const results = await Promise.all(allEntries.map(e => pingWispEndpoint(e.url, 3000)));
+      proxyWispLastResults = results;
+
+      results.forEach(r => {
+        const badge = rowMap.get(r.url);
+        if (!badge) return;
+        if (r.ok) {
+          badge.textContent = `${r.ms} ms`;
+          badge.style.color = r.ms < 150 ? "#4ade80" : (r.ms < 350 ? "#facc15" : "#fb923c");
+        } else {
+          badge.textContent = "Offline";
+          badge.style.color = "#f87171";
+        }
+      });
+    }
   </script>
 
   <script src="../js/particle.js"></script>

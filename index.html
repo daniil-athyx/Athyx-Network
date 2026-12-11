@@ -51,7 +51,7 @@
   <!-- Scramjet and BareMux Proxy Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
   <script src="scramjet/JS/scramjet.all.js?v=17"></script>
-  <script src="scramjet/B/index.js"></script>
+  <script src="scramjet/B/index.js?v=2"></script>
   <script src="scramjet/prxxry.config.js?v=17"></script>
 
   <link rel="icon" type="image/png" href="assets/favicon.png?v=3">
@@ -1815,10 +1815,11 @@
         currentSavedWisp = null;
       }
 
+      let transportInitPromise = Promise.resolve();
       if (typeof BareMux !== 'undefined' && BareMux.BareMuxConnection) {
         bareMuxConn = new BareMux.BareMuxConnection('/scramjet/B/worker.js');
         const defaultWisp = currentSavedWisp || (typeof _CONFIG !== 'undefined' ? _CONFIG.wispurl : cleanDefaultWisp);
-        bareMuxConn.setTransport('/scramjet/Ep/index.mjs', [{ wisp: defaultWisp }]).catch(e => console.warn(e));
+        transportInitPromise = bareMuxConn.setTransport('/scramjet/Ep/index.mjs', [{ wisp: defaultWisp }]).catch(e => console.warn(e));
         window.addEventListener('wispUrlUpdated', (e) => {
           if (e.detail && e.detail.newUrl) {
             bareMuxConn.setTransport('/scramjet/Ep/index.mjs', [{ wisp: e.detail.newUrl }]).catch(err => console.warn(err));
@@ -1827,8 +1828,9 @@
       }
 
       if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then((reg) => {
+        navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then(async (reg) => {
           reg.update().catch(() => {});
+          await transportInitPromise;
           const wispUrl = currentSavedWisp || (typeof _CONFIG !== 'undefined' ? _CONFIG.wispurl : cleanDefaultWisp);
           const adblockEnabled = localStorage.getItem('adblockEnabled') === 'true';
           const savedUserAgent = (localStorage.getItem('athyx_proxy_useragent') || '').trim();

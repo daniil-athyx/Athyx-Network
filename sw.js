@@ -14,7 +14,7 @@ self.$scramjet = {
 
 // Load ALL required scripts at the top level.
 importScripts('/scramjet/JS/scramjet.all.js?v=17');
-importScripts('/scramjet/B/index.js');
+importScripts('/scramjet/B/index.js?v=2');
 
 const { ScramjetServiceWorker } = $scramjetLoadWorker();
 
@@ -253,6 +253,7 @@ function withTimeout(promise, ms, label = 'Operation timed out') {
     ]);
 }
 
+let sharedBareConn = null;
 let clientInitPromise = null;
 async function ensureBareClient(forceReconnect = false) {
     if (scramjet.client && !forceReconnect) return scramjet.client;
@@ -262,32 +263,15 @@ async function ensureBareClient(forceReconnect = false) {
         try {
             await configReadyPromise;
             const wisp = wispConfig.wispurl || FALLBACK_WISPS[0];
-            let lastErr = null;
-            for (let attempt = 0; attempt < 3; attempt++) {
-                try {
-                    const connection = new BareMux.BareMuxConnection(`/scramjet/B/worker.js`);
-                    if (forceReconnect) {
-                        await withTimeout(connection.setTransport(`/scramjet/Ep/index.mjs`, [{ wisp }]), 4000, 'setTransport timeout');
-                    } else {
-                        let transport = null;
-                        try {
-                            transport = await withTimeout(connection.getTransport(), 3500, 'getTransport timeout');
-                        } catch (_) {
-                            transport = null;
-                        }
-                        if (!transport) {
-                            await withTimeout(connection.setTransport(`/scramjet/Ep/index.mjs`, [{ wisp }]), 4000, 'setTransport timeout');
-                        }
-                    }
-                    scramjet.client = new BareMux.BareClient(`/scramjet/B/worker.js`);
-                    return scramjet.client;
-                } catch (err) {
-                    lastErr = err;
-                    await new Promise(r => setTimeout(r, 350 * (attempt + 1)));
+            if (forceReconnect) {
+                if (!sharedBareConn) {
+                    sharedBareConn = new BareMux.BareMuxConnection(`/scramjet/B/worker.js`);
                 }
+                await withTimeout(sharedBareConn.setTransport(`/scramjet/Ep/index.mjs`, [{ wisp }]), 6000, 'setTransport timeout');
             }
-            // Fallback: still instantiate BareClient so requests can attempt direct port acquisition
-            scramjet.client = new BareMux.BareClient(`/scramjet/B/worker.js`);
+            if (!scramjet.client) {
+                scramjet.client = new BareMux.BareClient(`/scramjet/B/worker.js`);
+            }
             return scramjet.client;
         } finally {
             clientInitPromise = null;
@@ -313,7 +297,6 @@ async function rotateFallbackWisp(failedWisp) {
             wispFallbackIndex = curIdx !== -1 ? (curIdx + 1) % FALLBACK_WISPS.length : (wispFallbackIndex + 1) % FALLBACK_WISPS.length;
             const nextWisp = FALLBACK_WISPS[wispFallbackIndex];
             wispConfig.wispurl = nextWisp;
-            scramjet.client = null;
             await ensureBareClient(true);
             savePersistedSwConfig();
             try {
@@ -554,11 +537,9 @@ self.addEventListener("message", ({ data }) => {
                 resolveConfigReady();
                 resolveConfigReady = null; // Ensure it only resolves once
             }
-            if (scramjet.client && oldWisp && oldWisp !== data.wispurl) {
-                scramjet.client = null; // Force recreation on next request to avoid transport errors
+            if (oldWisp && oldWisp !== data.wispurl) {
+                ensureBareClient(true).catch(() => {});
             }
-            // Pre-warm WISP transport connection immediately so first navigation has zero handshake lag
-            ensureBareClient(Boolean(oldWisp && oldWisp !== data.wispurl)).catch(() => {});
         }
         if (data.hasOwnProperty('adblock')) {
             wispConfig.adblock = data.adblock;
@@ -677,13 +658,12 @@ scramjet.addEventListener("request", async (e) => {
             duplex: "half",
         };
         try {
-            return await withTimeout(scramjet.client.fetch(e.url, fetchOpts), 7000, 'WISP header timeout');
+            return await withTimeout(scramjet.client.fetch(e.url, fetchOpts), 8000, 'WISP header timeout');
         } catch (err) {
-            if (err && /no bare clients|index out of bounds|unreachable|memory access/i.test(err.message || String(err))) {
+            if (err && /no bare clients|transport|index out of bounds|unreachable|memory access/i.test(err.message || String(err))) {
                 try {
-                    scramjet.client = null;
                     await ensureBareClient(true);
-                    return await withTimeout(scramjet.client.fetch(e.url, fetchOpts), 7000, 'WISP header timeout');
+                    return await withTimeout(scramjet.client.fetch(e.url, fetchOpts), 8000, 'WISP header timeout');
                 } catch (_) {}
             }
             // Auto-failover to next WISP server if current WISP fails TLS handshake, times out, or is blocked

@@ -44,7 +44,9 @@ service cloud.firestore {
       allow read: if true;
       allow create: if signedIn() && !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.banned && validMessage();
       allow delete: if isAdmin();
-      allow update: if false;
+      allow update: if signedIn()
+        && !get(/databases/$(database)/documents/users/$(request.auth.uid)).data.banned
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']);
     }
 
     match /conversations/{convId} {

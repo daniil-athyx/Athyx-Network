@@ -519,6 +519,228 @@
         display: none;
       }
     }
+
+    /* Message Hover Actions, Emoji Picker, Reactions & Replies */
+    .msg-row {
+      position: relative;
+      transition: background-color 0.15s ease;
+    }
+
+    .msg-row.highlight-flash {
+      background: rgba(255, 255, 255, 0.1) !important;
+      border-radius: 10px;
+    }
+
+    .msg-actions {
+      position: absolute;
+      top: -12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 10px;
+      background: rgba(10, 10, 14, 0.88);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(4px);
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      z-index: 15;
+    }
+
+    .msg-row:hover .msg-actions,
+    .msg-row.picker-open .msg-actions {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    .msg-action-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted, #a1a1aa);
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background-color 0.14s ease, color 0.14s ease;
+    }
+
+    .msg-action-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+
+    .emoji-picker-pop {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      display: none;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 3px;
+      padding: 6px;
+      border-radius: 12px;
+      background: rgba(10, 10, 14, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.78);
+      z-index: 30;
+    }
+
+    .msg-row.picker-open .emoji-picker-pop {
+      display: grid;
+    }
+
+    .emoji-opt {
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    .emoji-opt:hover {
+      background: rgba(255, 255, 255, 0.14);
+      transform: scale(1.18);
+    }
+
+    .msg-reply-quote {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 100%;
+      margin-bottom: 4px;
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border-left: 2px solid var(--accent, #ffffff);
+      font-size: 12px;
+      color: var(--text-muted, #a1a1aa);
+      cursor: pointer;
+      transition: background-color 0.14s ease;
+    }
+
+    .msg-reply-quote:hover {
+      background: rgba(255, 255, 255, 0.09);
+      color: #ffffff;
+    }
+
+    .msg-reply-author {
+      font-weight: 700;
+      color: var(--text-main, #ffffff);
+      flex-shrink: 0;
+    }
+
+    .msg-reply-text {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 340px;
+    }
+
+    .msg-reactions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 6px;
+    }
+
+    .reaction-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text-main, #ffffff);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.14s ease;
+      user-select: none;
+    }
+
+    .reaction-pill:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+
+    .reaction-pill.reacted {
+      background: var(--accent-dim, rgba(255, 255, 255, 0.15));
+      border-color: var(--accent, #ffffff);
+      color: #ffffff;
+    }
+
+    .reply-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-left: 3px solid var(--accent, #ffffff);
+      font-size: 12.5px;
+      color: var(--text-muted, #a1a1aa);
+    }
+
+    .reply-bar.visible {
+      display: flex;
+    }
+
+    .reply-bar-info {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .reply-bar-author {
+      font-weight: 700;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .reply-bar-snippet {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .reply-bar-cancel {
+      background: transparent;
+      border: none;
+      color: var(--text-muted, #a1a1aa);
+      font-size: 14px;
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .reply-bar-cancel:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+    }
   </style>
 </head>
 
@@ -551,6 +773,17 @@
 
       <div class="composer-area">
         <div class="status-banner" id="statusBanner"></div>
+        <div class="reply-bar" id="replyBar">
+          <div class="reply-bar-info">
+            <i class="fa-solid fa-reply" style="color: var(--accent, #fff);"></i>
+            <span>Replying to</span>
+            <span class="reply-bar-author" id="replyBarAuthor"></span>
+            <span class="reply-bar-snippet" id="replyBarSnippet"></span>
+          </div>
+          <button type="button" class="reply-bar-cancel" id="replyBarCancel" title="Cancel reply">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
         <form class="composer-form" id="chatForm" autocomplete="off">
           <div class="composer-input-wrap">
             <input type="text" class="composer-input" id="chatInput" maxlength="100"
@@ -603,7 +836,9 @@
       where,
       onSnapshot,
       serverTimestamp,
-      Timestamp
+      Timestamp,
+      arrayUnion,
+      arrayRemove
     } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
     import { firebaseConfig } from './chat-config.js';
 
@@ -638,6 +873,74 @@
     const onlineCountBadge = document.getElementById('onlineCountBadge');
     const headerOnlineText = document.getElementById('headerOnlineText');
     const currentUserBadge = document.getElementById('currentUserBadge');
+    const replyBar = document.getElementById('replyBar');
+    const replyBarAuthor = document.getElementById('replyBarAuthor');
+    const replyBarSnippet = document.getElementById('replyBarSnippet');
+    const replyBarCancel = document.getElementById('replyBarCancel');
+
+    const QUICK_EMOJIS = ['👍', '❤️', '😂', '🔥', '💀', '😮', '😢', '👏', '🎉', '💯', '👀', '😡'];
+    let activeReply = null;
+    let openPickerMsgId = null;
+
+    function setActiveReply(msgObj) {
+      activeReply = msgObj;
+      if (msgObj) {
+        replyBarAuthor.textContent = msgObj.nickname;
+        replyBarSnippet.textContent = `"${msgObj.text}"`;
+        replyBar.classList.add('visible');
+        chatInput.focus();
+      } else {
+        replyBar.classList.remove('visible');
+      }
+    }
+
+    replyBarCancel.addEventListener('click', () => setActiveReply(null));
+    chatInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && activeReply) {
+        e.preventDefault();
+        setActiveReply(null);
+      }
+    });
+    document.addEventListener('click', (e) => {
+      if (openPickerMsgId && !e.target.closest('.msg-actions')) {
+        openPickerMsgId = null;
+        document.querySelectorAll('.msg-row.picker-open').forEach(r => r.classList.remove('picker-open'));
+      }
+    });
+
+    async function getVerifiedAuthUser() {
+      if (typeof auth.authStateReady === 'function') {
+        try { await auth.authStateReady(); } catch (e) {}
+      }
+      let user = auth.currentUser || currentAuthUser;
+      if (!user) {
+        try {
+          const pAuth = window.parent && window.parent.__ATHYX_AUTH__;
+          if (pAuth) {
+            if (typeof pAuth.authStateReady === 'function') await pAuth.authStateReady();
+            user = pAuth.currentUser || null;
+          }
+        } catch (e) {}
+      }
+      return user;
+    }
+
+    async function toggleReaction(msgId, emoji, currentReactors) {
+      const user = await getVerifiedAuthUser();
+      if (!user || !user.uid) {
+        showError('Your chat session needs a quick sign-in to react.', true);
+        return;
+      }
+      const hasReacted = Array.isArray(currentReactors) && currentReactors.includes(user.uid);
+      try {
+        await updateDoc(doc(db, 'messages', msgId), {
+          [`reactions.${emoji}`]: hasReacted ? arrayRemove(user.uid) : arrayUnion(user.uid)
+        });
+      } catch (err) {
+        console.error('[Athyx Chat] Reaction error:', err);
+        showError('Could not update reaction.');
+      }
+    }
 
     let currentAuthUser = null;
     let heartbeatTimer = null;
@@ -733,13 +1036,15 @@
       const myName = getDisplayUsername().toLowerCase();
 
       for (const snap of items) {
+        const msgId = snap.id;
         const data = snap.data() || {};
         const author = String(data.nickname || 'Member');
         const text = String(data.text || '');
         const isOwn = (myUid && data.userId === myUid) || author.toLowerCase() === myName;
 
         const row = document.createElement('div');
-        row.className = 'msg-row' + (isOwn ? ' own' : '');
+        row.className = 'msg-row' + (isOwn ? ' own' : '') + (openPickerMsgId === msgId ? ' picker-open' : '');
+        row.dataset.msgId = msgId;
 
         const avatar = document.createElement('div');
         avatar.className = 'msg-avatar';
@@ -747,6 +1052,26 @@
 
         const content = document.createElement('div');
         content.className = 'msg-content';
+
+        // Reply quote header if replying to another message
+        if (data.replyTo && data.replyTo.nickname && data.replyTo.text) {
+          const quote = document.createElement('div');
+          quote.className = 'msg-reply-quote';
+          quote.title = 'Jump to replied message';
+          quote.innerHTML = `<i class="fa-solid fa-reply" style="font-size:10px;"></i><span class="msg-reply-author"></span><span class="msg-reply-text"></span>`;
+          quote.querySelector('.msg-reply-author').textContent = `@${data.replyTo.nickname}`;
+          quote.querySelector('.msg-reply-text').textContent = data.replyTo.text;
+          quote.onclick = () => {
+            if (!data.replyTo.id) return;
+            const targetRow = messagesFeed.querySelector(`.msg-row[data-msg-id="${CSS.escape(data.replyTo.id)}"]`);
+            if (targetRow) {
+              targetRow.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              targetRow.classList.add('highlight-flash');
+              setTimeout(() => targetRow.classList.remove('highlight-flash'), 1200);
+            }
+          };
+          content.appendChild(quote);
+        }
 
         const meta = document.createElement('div');
         meta.className = 'msg-meta';
@@ -770,8 +1095,83 @@
         meta.appendChild(timeEl);
         content.appendChild(meta);
         content.appendChild(textEl);
+
+        // Emoji reactions pills
+        const reactionsMap = (data.reactions && typeof data.reactions === 'object') ? data.reactions : null;
+        if (reactionsMap) {
+          const reactionEntries = Object.entries(reactionsMap).filter(([, arr]) => Array.isArray(arr) && arr.length > 0);
+          if (reactionEntries.length > 0) {
+            const reactBar = document.createElement('div');
+            reactBar.className = 'msg-reactions';
+            for (const [emoji, uids] of reactionEntries) {
+              const pill = document.createElement('button');
+              pill.type = 'button';
+              const reactedByMe = myUid && uids.includes(myUid);
+              pill.className = 'reaction-pill' + (reactedByMe ? ' reacted' : '');
+              pill.innerHTML = `<span>${emoji}</span><span>${uids.length}</span>`;
+              pill.onclick = (ev) => {
+                ev.stopPropagation();
+                toggleReaction(msgId, emoji, uids);
+              };
+              reactBar.appendChild(pill);
+            }
+            content.appendChild(reactBar);
+          }
+        }
+
+        // Hover Action Toolbar (React + Reply)
+        const actions = document.createElement('div');
+        actions.className = 'msg-actions';
+
+        const reactBtn = document.createElement('button');
+        reactBtn.type = 'button';
+        reactBtn.className = 'msg-action-btn';
+        reactBtn.title = 'Add Reaction';
+        reactBtn.innerHTML = '<i class="fa-regular fa-face-smile"></i>';
+        reactBtn.onclick = (ev) => {
+          ev.stopPropagation();
+          const willOpen = openPickerMsgId !== msgId;
+          openPickerMsgId = willOpen ? msgId : null;
+          document.querySelectorAll('.msg-row.picker-open').forEach(r => r.classList.remove('picker-open'));
+          if (willOpen) row.classList.add('picker-open');
+        };
+
+        const replyBtn = document.createElement('button');
+        replyBtn.type = 'button';
+        replyBtn.className = 'msg-action-btn';
+        replyBtn.title = 'Reply';
+        replyBtn.innerHTML = '<i class="fa-solid fa-reply"></i>';
+        replyBtn.onclick = (ev) => {
+          ev.stopPropagation();
+          openPickerMsgId = null;
+          row.classList.remove('picker-open');
+          setActiveReply({ id: msgId, nickname: author, text });
+        };
+
+        const picker = document.createElement('div');
+        picker.className = 'emoji-picker-pop';
+        for (const em of QUICK_EMOJIS) {
+          const eBtn = document.createElement('button');
+          eBtn.type = 'button';
+          eBtn.className = 'emoji-opt';
+          eBtn.textContent = em;
+          eBtn.onclick = (ev) => {
+            ev.stopPropagation();
+            openPickerMsgId = null;
+            row.classList.remove('picker-open');
+            const existing = (reactionsMap && Array.isArray(reactionsMap[em])) ? reactionsMap[em] : [];
+            toggleReaction(msgId, em, existing);
+          };
+          picker.appendChild(eBtn);
+        }
+
+        actions.appendChild(reactBtn);
+        actions.appendChild(replyBtn);
+        actions.appendChild(picker);
+
         row.appendChild(avatar);
         row.appendChild(content);
+        row.appendChild(actions);
         frag.appendChild(row);
       }
 
@@ -934,20 +1334,7 @@
         return;
       }
 
-      // Wait for Firebase Auth hydration before checking currentUser
-      if (typeof auth.authStateReady === 'function') {
-        try { await auth.authStateReady(); } catch (e) {}
-      }
-      let user = auth.currentUser || currentAuthUser;
-      if (!user) {
-        try {
-          const pAuth = window.parent && window.parent.__ATHYX_AUTH__;
-          if (pAuth) {
-            if (typeof pAuth.authStateReady === 'function') await pAuth.authStateReady();
-            user = pAuth.currentUser || null;
-          }
-        } catch (e) {}
-      }
+      const user = await getVerifiedAuthUser();
 
       if (!user || !user.uid) {
         showError('Your chat session needs a quick sign-in to stay connected.', true);
@@ -955,17 +1342,23 @@
       }
 
       const nickname = getDisplayUsername();
+      const replyPayload = activeReply
+        ? { id: activeReply.id, nickname: activeReply.nickname, text: activeReply.text.slice(0, 100) }
+        : null;
       sendBtn.disabled = true;
       try {
         await ensureUserProfileDoc(user, nickname);
-        await addDoc(collection(db, 'messages'), {
+        const msgPayload = {
           text,
           nickname,
           userId: user.uid,
           createdAt: serverTimestamp()
-        });
+        };
+        if (replyPayload) msgPayload.replyTo = replyPayload;
+        await addDoc(collection(db, 'messages'), msgPayload);
         chatInput.value = '';
         charCount.textContent = '0/100';
+        setActiveReply(null);
         messagesFeed.scrollTop = messagesFeed.scrollHeight;
       } catch (err) {
         console.error('[Athyx Chat] Send error:', err);

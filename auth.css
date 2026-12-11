@@ -365,6 +365,26 @@ html.auth-session-present .auth-gateway-overlay {
   opacity: 0.8;
 }
 
+.auth-notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(250, 204, 21, 0.08);
+  border: 1px solid rgba(250, 204, 21, 0.28);
+  color: #fde68a;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.auth-notice i {
+  color: #facc15;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
 .auth-rules-box {
   display: flex;
   flex-direction: column;

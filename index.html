@@ -43,10 +43,10 @@
     rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link rel="stylesheet" href="themes.css?v=6">
-  <link rel="stylesheet" href="auth.css?v=8">
+  <link rel="stylesheet" href="auth.css?v=9">
   <script src="js/themes.js?v=7"></script>
   <script src="js/cdn-config.js?v=1"></script>
-  <script type="module" src="js/auth.js?v=9"></script>
+  <script type="module" src="js/auth.js?v=10"></script>
 
   <!-- Scramjet and BareMux Proxy Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
@@ -1573,6 +1573,11 @@
         <button class="auth-tab" id="tabSignUpBtn" type="button">Create Account</button>
       </div>
 
+      <div class="auth-notice">
+        <i class="fa-solid fa-circle-info"></i>
+        <span>Do not use your school ID or numbers-only usernames.</span>
+      </div>
+
       <!-- Error Alert Box -->
       <div class="auth-alert" id="authAlert" style="display: none;">
         <i class="fa-solid fa-triangle-exclamation"></i>
@@ -1590,7 +1595,11 @@
           <div class="auth-rules-box" id="signupRulesBox" style="display: none;">
             <div class="auth-rule-item" id="rule-len">
               <i class="fa-solid fa-circle-dot"></i>
-              <span>At least 4 characters long</span>
+              <span>5–9 characters long (more than 4, less than 10)</span>
+            </div>
+            <div class="auth-rule-item" id="rule-not-only-numbers">
+              <i class="fa-solid fa-circle-dot"></i>
+              <span>Cannot be only numbers (no school IDs)</span>
             </div>
             <div class="auth-rule-item" id="rule-not-only-letters">
               <i class="fa-solid fa-circle-dot"></i>

@@ -422,7 +422,8 @@ function setMode(signUp) {
     signupRulesBox.style.display = signUp ? 'flex' : 'none';
   }
   if (usernameInput) {
-    usernameInput.minLength = signUp ? 4 : 3;
+    usernameInput.minLength = signUp ? 5 : 3;
+    usernameInput.maxLength = signUp ? 9 : 20;
   }
   updateSignupRulesUI();
 
@@ -460,7 +461,8 @@ function updateSignupRulesUI() {
     if (icon) icon.className = passed ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-xmark';
   };
 
-  setRuleState('rule-len', val.length >= 4 && val.length <= 20);
+  setRuleState('rule-len', val.length > 4 && val.length < 10);
+  setRuleState('rule-not-only-numbers', !/^\d+$/.test(val));
   setRuleState('rule-not-only-letters', /[^a-zA-Z]/.test(val));
   setRuleState('rule-chars', /^[a-zA-Z0-9_-]+$/.test(val));
 }
@@ -480,13 +482,17 @@ async function handleFormSubmit(e) {
   }
 
   if (isSignUpMode) {
-    // Sign-up rules: at least 4 characters, cannot be only letters, only letters/numbers/_/-
-    if (rawUsername.length < 4 || rawUsername.length > 20) {
-      showAlert('Username must be at least 4 characters long (max 20).');
+    // Sign-up rules: 5-9 characters (longer than 4, shorter than 10), no numbers-only / school IDs, no letters-only
+    if (rawUsername.length <= 4 || rawUsername.length >= 10) {
+      showAlert('Username must be longer than 4 characters and shorter than 10 characters (5–9 characters).');
       return;
     }
     if (!/^[a-zA-Z0-9_-]+$/.test(rawUsername)) {
       showAlert('Username can only contain letters, numbers, hyphens (-), or underscores (_) with no spaces.');
+      return;
+    }
+    if (/^\d+$/.test(rawUsername)) {
+      showAlert('Do not use your school ID or a numbers-only username.');
       return;
     }
     if (/^[a-zA-Z]+$/.test(rawUsername)) {

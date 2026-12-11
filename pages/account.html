@@ -718,7 +718,7 @@
               <div class="progress-fill" style="width: ${pct}%;"></div>
             </div>
             <div class="game-stat-meta">
-              <span style="color:#facc15;font-weight:600;"><i class="fa-solid fa-coins" style="margin-right:4px;font-size:10px;"></i>+${gamePoints.toLocaleString()} pts</span>
+              ${gamePoints > 0 ? `<span style="color:#facc15;font-weight:600;"><i class="fa-solid fa-coins" style="margin-right:4px;font-size:10px;"></i>+${gamePoints.toLocaleString()} pts</span>` : ""}
               <span><i class="fa-solid fa-play" style="margin-right:4px;font-size:10px;"></i>${sessionsText}</span>
               <span><i class="fa-regular fa-clock" style="margin-right:4px;font-size:10px;"></i>Last played ${lastPlayedText}</span>
             </div>

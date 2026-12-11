@@ -442,54 +442,12 @@
           <span class="stat-val accent" id="statAdmins">0</span>
         </div>
         <div class="stat-card">
-          <span class="stat-label">Permabanned Users</span>
+          <span class="stat-label">Banned Accounts</span>
           <span class="stat-val danger" id="statBanned">0</span>
         </div>
         <div class="stat-card">
           <span class="stat-label">Banned Devices</span>
           <span class="stat-val danger" id="statDevices">0</span>
-        </div>
-      </section>
-
-      <!-- Quick UUID Actions -->
-      <section class="actions-grid" id="quickActionsGrid">
-        <div class="glass-panel">
-          <div class="section-head">
-            <div class="section-title"><i class="fa-solid fa-ban"></i> Permaban by UUID / Device ID</div>
-          </div>
-          <div class="action-box">
-            <div class="input-row">
-              <input type="text" class="admin-input" id="banUuidInput" placeholder="Paste User UUID or Device ID (dev_...)" />
-              <input type="text" class="admin-input" id="banReasonInput" placeholder="Reason (optional)" />
-            </div>
-            <div class="input-row">
-              <button class="btn btn-danger" id="permabanUuidBtn">
-                <i class="fa-solid fa-gavel"></i> Permaban UUID
-              </button>
-              <button class="btn btn-green" id="unbanUuidBtn">
-                <i class="fa-solid fa-unlock"></i> Unban UUID
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <div class="glass-panel" id="adminRolePanel">
-          <div class="section-head">
-            <div class="section-title"><i class="fa-solid fa-user-shield"></i> Grant / Revoke Admin Dashboard</div>
-          </div>
-          <div class="action-box">
-            <div class="input-row">
-              <input type="text" class="admin-input" id="adminUuidInput" placeholder="Paste User UUID to grant or revoke Admin" />
-            </div>
-            <div class="input-row">
-              <button class="btn btn-accent" id="grantAdminUuidBtn">
-                <i class="fa-solid fa-crown"></i> Give Admin Dashboard
-              </button>
-              <button class="btn" id="revokeAdminUuidBtn">
-                <i class="fa-solid fa-user-minus"></i> Revoke Admin
-              </button>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -669,10 +627,12 @@
       const tbody = document.getElementById('usersTableBody');
       const q = (document.getElementById('userSearchInput').value || '').trim().toLowerCase();
 
+      const bannedDeviceIds = new Set(allDevices.map(d => d.id));
       const filtered = allUsers.filter(u => {
+        const devBanned = Boolean(u.deviceId && bannedDeviceIds.has(u.deviceId));
         if (activeFilter === 'online' && !isRecentlyOnline(u)) return false;
         if (activeFilter === 'admin' && u.role !== 'admin' && (u.username || '').toLowerCase() !== 'athyx') return false;
-        if (activeFilter === 'banned' && u.banned !== true) return false;
+        if (activeFilter === 'banned' && u.banned !== true && !devBanned) return false;
         if (q) {
           const hay = `${u.uid} ${u.username || ''} ${u.nickname || ''} ${u.deviceId || ''}`.toLowerCase();
           if (!hay.includes(q)) return false;
@@ -686,15 +646,24 @@
       }
 
       tbody.innerHTML = filtered.map(u => {
-        const name = escapeHtml(u.username || u.nickname || 'Unknown');
+        const rawName = u.username || u.nickname || 'Unknown';
+        const name = escapeHtml(rawName);
         const uid = escapeHtml(u.uid);
-        const dev = escapeHtml(u.deviceId || '—');
+        const rawDev = (u.deviceId || '').trim();
+        const dev = escapeHtml(rawDev || '—');
+        const safeRawDev = escapeHtml(rawDev);
         const isOwner = (u.username || '').toLowerCase() === 'athyx';
         const isAdmin = u.role === 'admin' || isOwner;
         const isBanned = u.banned === true;
+        const isDeviceBanned = Boolean(rawDev && bannedDeviceIds.has(rawDev));
         const onlineDot = isRecentlyOnline(u)
           ? '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;margin-right:7px;"></span>'
           : '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#3f3f46;margin-right:7px;"></span>';
+
+        const statusBadges = [];
+        if (isBanned) statusBadges.push('<span class="role-badge status-banned">Banned</span>');
+        if (isDeviceBanned) statusBadges.push('<span class="role-badge status-banned">Device Banned</span>');
+        if (statusBadges.length === 0) statusBadges.push('<span class="role-badge status-active">Active</span>');
 
         return `
           <tr>
@@ -702,7 +671,7 @@
             <td><span class="uuid-chip" data-copy="${uid}" title="Click to copy UUID">${uid} <i class="fa-regular fa-copy"></i></span></td>
             <td><span style="font-family:monospace;font-size:11.5px;color:#71717a;">${dev}</span></td>
             <td><span class="role-badge ${isAdmin ? 'role-admin' : 'role-member'}">${isAdmin ? 'Admin' : escapeHtml(u.role || 'member')}</span></td>
-            <td><span class="role-badge ${isBanned ? 'status-banned' : 'status-active'}">${isBanned ? 'Permabanned' : 'Active'}</span></td>
+            <td><div style="display:flex;gap:5px;flex-wrap:wrap;">${statusBadges.join('')}</div></td>
             <td>
               <div class="row-actions">
                 ${!isOwner ? `
@@ -711,8 +680,11 @@
                     <i class="fa-solid ${isAdmin ? 'fa-user-minus' : 'fa-crown'}"></i> ${isAdmin ? 'Revoke Admin' : 'Make Admin'}
                   </button>
                   ` : ''}
-                  <button class="btn btn-sm ${isBanned ? 'btn-green' : 'btn-danger'}" data-action="toggle-ban" data-uid="${uid}" data-banned="${isBanned}" data-dev="${dev}">
-                    <i class="fa-solid ${isBanned ? 'fa-unlock' : 'fa-ban'}"></i> ${isBanned ? 'Unban' : 'Permaban'}
+                  <button class="btn btn-sm ${isBanned ? 'btn-green' : 'btn-danger'}" data-action="toggle-account-ban" data-uid="${uid}" data-banned="${isBanned}">
+                    <i class="fa-solid ${isBanned ? 'fa-unlock' : 'fa-ban'}"></i> ${isBanned ? 'Unban Account' : 'Ban Account'}
+                  </button>
+                  <button class="btn btn-sm ${isDeviceBanned ? 'btn-green' : 'btn-danger'}" data-action="toggle-device-ban" data-uid="${uid}" data-username="${name}" data-dev="${safeRawDev}" data-dev-banned="${isDeviceBanned}" ${!rawDev ? 'disabled title="No device ID recorded yet"' : ''}>
+                    <i class="fa-solid ${isDeviceBanned ? 'fa-unlock' : 'fa-desktop'}"></i> ${isDeviceBanned ? 'Unban Device' : 'Device Ban'}
                   </button>
                 ` : '<span style="font-size:11.5px;color:#71717a;">Owner</span>'}
               </div>
@@ -730,10 +702,10 @@
       tbody.innerHTML = allDevices.map(d => `
         <tr>
           <td><span style="font-family:monospace;font-size:11.5px;">${escapeHtml(d.id)}</span></td>
-          <td style="color:#a1a1aa;">${escapeHtml(d.reason || 'Permabanned by admin')}</td>
+          <td style="color:#a1a1aa;">${escapeHtml(d.reason || 'Banned by admin')}</td>
           <td>
             <button class="btn btn-green btn-sm" data-action="unban-device" data-dev="${escapeHtml(d.id)}">
-              <i class="fa-solid fa-unlock"></i> Unban
+              <i class="fa-solid fa-unlock"></i> Unban Device
             </button>
           </td>
         </tr>`).join('');
@@ -757,22 +729,10 @@
         </tr>`).join('');
     }
 
-    async function permabanByUuid(targetId, reason) {
-      const cleanId = targetId.trim();
-      if (!cleanId) return showToast('Enter a UUID or Device ID first.');
-      const banReason = (reason || '').trim() || 'Permanently banned by administrator.';
-
+    async function setAccountBan(targetUid, makeBanned) {
+      const cleanId = (targetUid || '').trim();
+      if (!cleanId) return;
       try {
-        if (cleanId.startsWith('dev_')) {
-          await setDoc(doc(db, 'banned_devices', cleanId), {
-            reason: banReason,
-            bannedBy: currentAdminUid,
-            bannedAt: serverTimestamp()
-          });
-          showToast(`Permabanned device ${cleanId}`);
-          return;
-        }
-
         const userRef = doc(db, 'users', cleanId);
         const snap = await getDoc(userRef);
         if (!snap.exists()) {
@@ -780,50 +740,37 @@
           return;
         }
         const data = snap.data() || {};
-        await updateDoc(userRef, {
-          banned: true,
-          online: false
-        });
-        if (data.deviceId) {
-          await setDoc(doc(db, 'banned_devices', data.deviceId), {
-            reason: banReason,
-            uid: cleanId,
-            username: data.username || data.nickname || '',
-            bannedBy: currentAdminUid,
-            bannedAt: serverTimestamp()
-          });
-        }
-        showToast(`Permabanned ${data.username || cleanId} (+ device ban).`);
+        const updates = makeBanned ? { banned: true, online: false } : { banned: false };
+        await updateDoc(userRef, updates);
+        showToast(makeBanned
+          ? `Banned account ${data.username || cleanId}.`
+          : `Unbanned account ${data.username || cleanId}.`);
       } catch (err) {
         console.error(err);
-        showToast('Failed to permaban: ' + (err.message || err.code));
+        showToast((makeBanned ? 'Failed to ban account: ' : 'Failed to unban account: ') + (err.message || err.code));
       }
     }
 
-    async function unbanByUuid(targetId) {
-      const cleanId = targetId.trim();
-      if (!cleanId) return showToast('Enter a UUID or Device ID first.');
+    async function setDeviceBan(deviceId, makeBanned, uid = '', username = '') {
+      const cleanDev = (deviceId || '').trim();
+      if (!cleanDev) return showToast('This user has no recorded Device ID yet.');
       try {
-        if (cleanId.startsWith('dev_')) {
-          await deleteDoc(doc(db, 'banned_devices', cleanId));
-          showToast(`Unbanned device ${cleanId}`);
-          return;
-        }
-        const userRef = doc(db, 'users', cleanId);
-        const snap = await getDoc(userRef);
-        if (snap.exists()) {
-          const data = snap.data() || {};
-          await updateDoc(userRef, { banned: false });
-          if (data.deviceId) {
-            await deleteDoc(doc(db, 'banned_devices', data.deviceId)).catch(() => {});
-          }
-          showToast(`Unbanned ${data.username || cleanId}.`);
+        if (makeBanned) {
+          await setDoc(doc(db, 'banned_devices', cleanDev), {
+            reason: 'Device banned from Admin Dashboard',
+            uid: uid || '',
+            username: username || '',
+            bannedBy: currentAdminUid,
+            bannedAt: serverTimestamp()
+          });
+          showToast(`Device banned (${username || cleanDev}).`);
         } else {
-          showToast(`No user found with UUID: ${cleanId}`);
+          await deleteDoc(doc(db, 'banned_devices', cleanDev));
+          showToast(`Unbanned device (${username || cleanDev}).`);
         }
       } catch (err) {
         console.error(err);
-        showToast('Failed to unban: ' + (err.message || err.code));
+        showToast((makeBanned ? 'Failed to ban device: ' : 'Failed to unban device: ') + (err.message || err.code));
       }
     }
 
@@ -868,6 +815,7 @@
         allDevices = snap.docs.map(d => ({ id: d.id, ...(d.data() || {}) }));
         updateStats();
         renderDevicesTable();
+        renderUsersTable();
       });
 
       onSnapshot(query(collection(db, 'messages'), orderBy('createdAt', 'desc'), limit(50)), (snap) => {
@@ -877,25 +825,6 @@
     }
 
     // Event Bindings
-    document.getElementById('permabanUuidBtn').onclick = () => {
-      permabanByUuid(
-        document.getElementById('banUuidInput').value,
-        document.getElementById('banReasonInput').value
-      );
-    };
-
-    document.getElementById('unbanUuidBtn').onclick = () => {
-      unbanByUuid(document.getElementById('banUuidInput').value);
-    };
-
-    document.getElementById('grantAdminUuidBtn').onclick = () => {
-      setAdminRole(document.getElementById('adminUuidInput').value, true);
-    };
-
-    document.getElementById('revokeAdminUuidBtn').onclick = () => {
-      setAdminRole(document.getElementById('adminUuidInput').value, false);
-    };
-
     document.getElementById('userSearchInput').addEventListener('input', renderUsersTable);
 
     document.querySelectorAll('.filter-pill').forEach(btn => {
@@ -935,15 +864,14 @@
       if (action === 'toggle-admin') {
         const isCurrentlyAdmin = btn.dataset.admin === 'true';
         await setAdminRole(btn.dataset.uid, !isCurrentlyAdmin);
-      } else if (action === 'toggle-ban') {
+      } else if (action === 'toggle-account-ban') {
         const isCurrentlyBanned = btn.dataset.banned === 'true';
-        if (isCurrentlyBanned) {
-          await unbanByUuid(btn.dataset.uid);
-        } else {
-          await permabanByUuid(btn.dataset.uid, 'Permabanned from Admin Dashboard');
-        }
+        await setAccountBan(btn.dataset.uid, !isCurrentlyBanned);
+      } else if (action === 'toggle-device-ban') {
+        const isCurrentlyDevBanned = btn.dataset.devBanned === 'true';
+        await setDeviceBan(btn.dataset.dev, !isCurrentlyDevBanned, btn.dataset.uid, btn.dataset.username);
       } else if (action === 'unban-device') {
-        await unbanByUuid(btn.dataset.dev);
+        await setDeviceBan(btn.dataset.dev, false);
       } else if (action === 'delete-msg') {
         try {
           await deleteDoc(doc(db, 'messages', btn.dataset.id));
@@ -983,10 +911,6 @@
 
       currentAdminUid = user.uid;
       currentIsOwner = isOwner;
-      const adminRolePanel = document.getElementById('adminRolePanel');
-      const quickActionsGrid = document.getElementById('quickActionsGrid');
-      if (adminRolePanel) adminRolePanel.style.display = isOwner ? '' : 'none';
-      if (quickActionsGrid) quickActionsGrid.style.gridTemplateColumns = isOwner ? '' : '1fr';
       accessGate.style.display = 'none';
       adminMain.style.display = 'flex';
       startAdminListeners();

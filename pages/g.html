@@ -75,59 +75,14 @@
     .controls-section {
       display: flex;
       align-items: center;
-      gap: 10px;
       width: 100%;
-      max-width: 740px;
+      max-width: 600px;
       justify-content: center;
       background: none !important;
       border: none !important;
       padding: 0 !important;
       margin: 0 !important;
       box-shadow: none !important;
-    }
-
-    .suggest-game-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      height: 42px;
-      padding: 0 18px;
-      border-radius: 20px;
-      background: rgba(255, 255, 255, 0.06);
-      backdrop-filter: blur(20px) saturate(180%);
-      -webkit-backdrop-filter: blur(20px) saturate(180%);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      color: var(--text);
-      font-family: inherit;
-      font-size: 13.5px;
-      font-weight: 600;
-      white-space: nowrap;
-      cursor: pointer;
-      flex-shrink: 0;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    .suggest-game-btn i {
-      color: var(--accent);
-      font-size: 14px;
-      transition: transform 0.25s ease;
-    }
-
-    .suggest-game-btn:hover {
-      background: rgba(255, 255, 255, 0.1);
-      border-color: var(--accent);
-      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.7), 0 0 14px var(--accent-dim);
-      transform: translateY(-1px);
-    }
-
-    .suggest-game-btn:hover i {
-      transform: rotate(25deg);
-    }
-
-    .suggest-game-btn:active {
-      transform: translateY(0);
     }
 
     .search-wrapper {
@@ -465,10 +420,6 @@
         <button class="clear-search-btn" id="clearSearchBtn" title="Clear search"><i
             class="fa-solid fa-xmark"></i></button>
       </div>
-      <button type="button" class="suggest-game-btn" id="suggestGameBtn" onclick="launchRandomGame()" title="Open a random game">
-        <i class="fa-solid fa-dice"></i>
-        <span>Suggest Game</span>
-      </button>
     </div>
   </header>
 
@@ -753,6 +704,21 @@
         `;
         suggestCard.onclick = () => window.open("https://docs.google.com/forms/d/e/1FAIpQLSfzK1g3S79Y1j5B0WfO4deqaJmDDp-I3wPP_t6jGtk89A26dQ/viewform?usp=sharing&ouid=102328248139394391547", "_blank");
         gridEl.appendChild(suggestCard);
+      }
+
+      if (!query || "random game".includes(query)) {
+        const randomCard = document.createElement("div");
+        randomCard.className = "game-card";
+        randomCard.innerHTML = `
+          <div class="thumb-wrapper" style="display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.03);">
+            <i class="fa-solid fa-dice thumb-fallback" style="font-size: 32px; color: var(--accent);"></i>
+          </div>
+          <div class="game-info">
+            <span class="game-title" title="Random Game">Random Game</span>
+          </div>
+        `;
+        randomCard.onclick = () => launchRandomGame();
+        gridEl.appendChild(randomCard);
       }
 
       if (list.length === 0 && !gridEl.hasChildNodes()) {

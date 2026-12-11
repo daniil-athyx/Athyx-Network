@@ -95,10 +95,11 @@ html.auth-session-present .auth-gateway-overlay {
 }
 
 .auth-title {
-  font-family: "Syne", "Outfit", sans-serif;
-  font-size: 26px;
+  font-family: "Bricolage Grotesque", "Outfit", sans-serif;
+  font-size: 28px;
   font-weight: 800;
-  letter-spacing: -0.03em;
+  font-optical-sizing: auto;
+  letter-spacing: -0.035em;
   color: var(--text-main, #ffffff);
   margin: 0 0 6px;
 }

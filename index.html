@@ -1822,7 +1822,8 @@
           reg.update().catch(() => {});
           const wispUrl = currentSavedWisp || (typeof _CONFIG !== 'undefined' ? _CONFIG.wispurl : cleanDefaultWisp);
           const adblockEnabled = localStorage.getItem('adblockEnabled') === 'true';
-          const configMessage = { type: "config", wispurl: wispUrl, adblock: adblockEnabled };
+          const savedUserAgent = (localStorage.getItem('athyx_proxy_useragent') || '').trim();
+          const configMessage = { type: "config", wispurl: wispUrl, adblock: adblockEnabled, userAgent: savedUserAgent };
           if (navigator.serviceWorker.controller) {
             navigator.serviceWorker.controller.postMessage(configMessage);
           }
@@ -2556,6 +2557,17 @@
       } else if (event.data.action === "athyx_logout") {
         if (typeof window.__ATHYX_LOGOUT__ === "function") {
           window.__ATHYX_LOGOUT__();
+        }
+      } else if (event.data.action === "athyx_ua_change") {
+        const newUa = typeof event.data.userAgent === "string" ? event.data.userAgent.trim() : "";
+        if (newUa) localStorage.setItem("athyx_proxy_useragent", newUa);
+        else localStorage.removeItem("athyx_proxy_useragent");
+        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+          navigator.serviceWorker.controller.postMessage({ type: "config", userAgent: newUa });
+        } else if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+          navigator.serviceWorker.ready.then(reg => {
+            if (reg.active) reg.active.postMessage({ type: "config", userAgent: newUa });
+          }).catch(() => {});
         }
       } else if (event.data.action === "athyx_wisp_change" && event.data.wispurl) {
         const newWisp = event.data.wispurl;

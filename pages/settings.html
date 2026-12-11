@@ -925,6 +925,11 @@
       background: rgba(255, 255, 255, 0.07);
     }
 
+    select.wisp-custom-input option {
+      background: #0d0d12;
+      color: #ffffff;
+    }
+
     .wisp-server-list {
       display: flex;
       flex-direction: column;
@@ -1259,6 +1264,38 @@
       <!-- ================= PROXY SECTION ================= -->
       <section class="tab-section" id="section-proxy" style="display: none;">
         <div class="settings-card">
+
+          <!-- Proxy User-Agent Switcher -->
+          <div class="setting-row" style="flex-direction: column; align-items: stretch; gap: 12px;"
+            data-search-keys="proxy user agent useragent spoof chrome firefox safari edge mobile iphone android">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+              <div class="setting-info">
+                <span class="setting-title">User-Agent</span>
+                <span class="setting-desc" id="activeUaSubtitle">Choose which browser User-Agent proxied websites see.</span>
+              </div>
+              <select id="uaPresetSelect" class="wisp-custom-input" style="flex: 0 1 240px; min-width: 190px; cursor: pointer;"
+                onchange="onUaPresetChange(this.value)">
+                <option value="default">Browser Default</option>
+                <option value="chrome_win">Chrome (Windows)</option>
+                <option value="firefox_win">Firefox (Windows)</option>
+                <option value="edge_win">Edge (Windows)</option>
+                <option value="safari_mac">Safari (macOS)</option>
+                <option value="chrome_mac">Chrome (macOS)</option>
+                <option value="iphone_ios">iPhone (iOS Safari)</option>
+                <option value="android_chrome">Android (Chrome)</option>
+                <option value="googlebot">Googlebot</option>
+                <option value="custom">Custom...</option>
+              </select>
+            </div>
+            <div class="wisp-custom-row">
+              <input type="text" id="customUaInput" class="wisp-custom-input"
+                placeholder="Mozilla/5.0 (...) — leave empty for Browser Default" autocomplete="off" spellcheck="false"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();applyCustomUserAgent();}">
+              <button class="btn-action btn-secondary" onclick="applyCustomUserAgent()" style="white-space: nowrap;">
+                <i class="fa-solid fa-check"></i> Apply
+              </button>
+            </div>
+          </div>
 
           <!-- Add Custom WISP Server -->
           <div class="setting-row" style="flex-direction: column; align-items: stretch; gap: 12px;"
@@ -2335,9 +2372,94 @@
         }
       });
 
-      // Pre-sync WISP list on load
+      // Pre-sync WISP list and User-Agent state on load
+      initProxyUserAgentUI();
       loadProxyWispServers();
     });
+
+    /* ==========================================================================
+       Proxy User-Agent Switcher
+       ========================================================================== */
+    const UA_STORAGE_KEY = "athyx_proxy_useragent";
+    const UA_PRESETS = {
+      default: "",
+      chrome_win: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      firefox_win: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:133.0) Gecko/20100101 Firefox/133.0",
+      edge_win: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0",
+      safari_mac: "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15",
+      chrome_mac: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      iphone_ios: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
+      android_chrome: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36",
+      googlebot: "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)"
+    };
+
+    function saveAndSyncUserAgent(ua, label = "") {
+      const clean = (ua || "").trim();
+      if (clean) localStorage.setItem(UA_STORAGE_KEY, clean);
+      else localStorage.removeItem(UA_STORAGE_KEY);
+
+      const input = document.getElementById("customUaInput");
+      if (input) input.value = clean;
+
+      const sub = document.getElementById("activeUaSubtitle");
+      if (sub) {
+        sub.textContent = clean
+          ? `Active: ${label || (clean.length > 68 ? clean.slice(0, 68) + "…" : clean)}`
+          : "Using your browser's default User-Agent.";
+      }
+
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ action: "athyx_ua_change", userAgent: clean }, "*");
+        }
+      } catch (_) {}
+
+      if (typeof showToast === "function") {
+        showToast(clean ? `User-Agent set to ${label || "Custom"}` : "User-Agent reset to Browser Default");
+      }
+    }
+
+    function onUaPresetChange(presetKey) {
+      if (presetKey === "custom") {
+        const input = document.getElementById("customUaInput");
+        if (input) input.focus();
+        return;
+      }
+      const ua = UA_PRESETS[presetKey] ?? "";
+      const sel = document.getElementById("uaPresetSelect");
+      const label = sel ? sel.options[sel.selectedIndex]?.textContent : "";
+      saveAndSyncUserAgent(ua, label);
+    }
+
+    function applyCustomUserAgent() {
+      const input = document.getElementById("customUaInput");
+      if (!input) return;
+      const val = input.value.trim();
+      const sel = document.getElementById("uaPresetSelect");
+      if (sel) {
+        const matched = Object.keys(UA_PRESETS).find(k => UA_PRESETS[k] === val);
+        sel.value = matched || (val ? "custom" : "default");
+      }
+      saveAndSyncUserAgent(val, val ? "Custom" : "Browser Default");
+    }
+
+    function initProxyUserAgentUI() {
+      const saved = (localStorage.getItem(UA_STORAGE_KEY) || "").trim();
+      const input = document.getElementById("customUaInput");
+      const sel = document.getElementById("uaPresetSelect");
+      const sub = document.getElementById("activeUaSubtitle");
+      if (input) input.value = saved;
+      if (sel) {
+        const matched = Object.keys(UA_PRESETS).find(k => UA_PRESETS[k] === saved);
+        sel.value = matched || (saved ? "custom" : "default");
+      }
+      if (sub) {
+        const label = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].textContent : "";
+        sub.textContent = saved
+          ? `Active: ${label && sel.value !== "custom" ? label : (saved.length > 68 ? saved.slice(0, 68) + "…" : saved)}`
+          : "Using your browser's default User-Agent.";
+      }
+    }
 
     /* ==========================================================================
        Proxy / WISP Server Management

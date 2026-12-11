@@ -473,6 +473,9 @@ self.addEventListener("message", ({ data }) => {
         if (data.hasOwnProperty('reducedFeature')) {
             wispConfig.reducedFeature = data.reducedFeature;
         }
+        if (data.hasOwnProperty('userAgent')) {
+            wispConfig.userAgent = typeof data.userAgent === 'string' ? data.userAgent.trim() : '';
+        }
     }
 });
 
@@ -510,6 +513,17 @@ scramjet.addEventListener("request", async (e) => {
         // Only rewrite Referer/Origin for neal.fun (Infinite Craft) or if proxy origin leaked;
         // leave Scramjet's native requestHeaders and body untouched for Google/reCAPTCHA/Twitch/etc.
         const reqHeaders = Object.assign({}, e.requestHeaders || {});
+        if (wispConfig.userAgent) {
+            delete reqHeaders['user-agent'];
+            delete reqHeaders['User-Agent'];
+            delete reqHeaders['sec-ch-ua'];
+            delete reqHeaders['sec-ch-ua-mobile'];
+            delete reqHeaders['sec-ch-ua-platform'];
+            delete reqHeaders['Sec-CH-UA'];
+            delete reqHeaders['Sec-CH-UA-Mobile'];
+            delete reqHeaders['Sec-CH-UA-Platform'];
+            reqHeaders['User-Agent'] = wispConfig.userAgent;
+        }
         try {
             const targetUrlObj = new URL(e.url);
             const decodeProxiedUrl = (raw) => {

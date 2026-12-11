@@ -1284,6 +1284,9 @@
       const container = wrapEl || imgEl.parentElement;
       const markLoaded = () => {
         if (container) container.classList.remove('loading');
+        if (stickToBottom && container && container.classList.contains('msg-gif-wrap')) {
+          scrollToBottom();
+        }
       };
       if (gifBlobCache.has(primaryUrl)) {
         imgEl.src = gifBlobCache.get(primaryUrl);
@@ -1518,6 +1521,20 @@
     let currentAuthUser = null;
     let heartbeatTimer = null;
     let lastMessageDocs = [];
+    let hasInitialScroll = false;
+    let stickToBottom = true;
+
+    function scrollToBottom() {
+      messagesFeed.scrollTop = messagesFeed.scrollHeight;
+      requestAnimationFrame(() => {
+        messagesFeed.scrollTop = messagesFeed.scrollHeight;
+      });
+    }
+
+    messagesFeed.addEventListener('scroll', () => {
+      if (!hasInitialScroll) return;
+      stickToBottom = messagesFeed.scrollHeight - messagesFeed.scrollTop - messagesFeed.clientHeight < 100;
+    }, { passive: true });
     const ROOT_ADMIN_UID = 'SbXzhNolCBZialALVmI8fLxG50E3';
     const adminUids = new Set([ROOT_ADMIN_UID]);
     const onlineUsersMap = new Map();
@@ -1572,8 +1589,8 @@
     }
 
     function renderMessages(docs) {
-      const wasAtBottom =
-        messagesFeed.scrollHeight - messagesFeed.scrollTop - messagesFeed.clientHeight < 80;
+      const shouldScroll = !hasInitialScroll || stickToBottom ||
+        (messagesFeed.scrollHeight - messagesFeed.scrollTop - messagesFeed.clientHeight < 100);
       const items = docs.slice().reverse();
 
       if (items.length === 0) {
@@ -1742,8 +1759,10 @@
       }
 
       messagesFeed.replaceChildren(frag);
-      if (wasAtBottom) {
-        messagesFeed.scrollTop = messagesFeed.scrollHeight;
+      if (shouldScroll) {
+        hasInitialScroll = true;
+        stickToBottom = true;
+        scrollToBottom();
       }
     }
 

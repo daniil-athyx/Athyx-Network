@@ -223,15 +223,14 @@ function isInternalSiteAsset(pathname) {
 }
 
 const FALLBACK_WISPS = [
-    "wss://girlspreples.org/wi/",
-    "wss://wisp.plutoniumnet.work/",
     "wss://wisp-us-east-backup.plutoniumnet.work/",
     "wss://wisp-us-west-backup.plutoniumnet.work/",
+    "wss://kidsmathnest.org/wisp/",
     "wss://tokyo.new-updates.info/wisp/",
-    "wss://wisp.mercurywork.shop/",
     "wss://studynestlab.org/sb/w/",
-    "wss://akmalsunriseschool.com/wisp/",
-    "wss://kidsmathnest.org/wisp/"
+    "wss://girlspreples.org/wi/",
+    "wss://wisp.plutoniumnet.work/",
+    "wss://wisp.mercurywork.shop/"
 ];
 let wispFallbackIndex = 0;
 
@@ -298,15 +297,38 @@ async function ensureBareClient(forceReconnect = false) {
     return await clientInitPromise;
 }
 
-async function rotateFallbackWisp() {
-    const current = wispConfig.wispurl || FALLBACK_WISPS[0];
-    const curIdx = FALLBACK_WISPS.indexOf(current);
-    wispFallbackIndex = curIdx !== -1 ? (curIdx + 1) % FALLBACK_WISPS.length : (wispFallbackIndex + 1) % FALLBACK_WISPS.length;
-    const nextWisp = FALLBACK_WISPS[wispFallbackIndex];
-    wispConfig.wispurl = nextWisp;
-    scramjet.client = null;
-    await ensureBareClient(true);
-    return nextWisp;
+let wispRotatePromise = null;
+async function rotateFallbackWisp(failedWisp) {
+    // If another concurrent request already rotated away from failedWisp, reuse the new WISP
+    if (failedWisp && wispConfig.wispurl && wispConfig.wispurl !== failedWisp) {
+        await ensureBareClient(false);
+        return wispConfig.wispurl;
+    }
+    if (wispRotatePromise) return await wispRotatePromise;
+
+    wispRotatePromise = (async () => {
+        try {
+            const current = wispConfig.wispurl || FALLBACK_WISPS[0];
+            const curIdx = FALLBACK_WISPS.indexOf(current);
+            wispFallbackIndex = curIdx !== -1 ? (curIdx + 1) % FALLBACK_WISPS.length : (wispFallbackIndex + 1) % FALLBACK_WISPS.length;
+            const nextWisp = FALLBACK_WISPS[wispFallbackIndex];
+            wispConfig.wispurl = nextWisp;
+            scramjet.client = null;
+            await ensureBareClient(true);
+            savePersistedSwConfig();
+            try {
+                const allClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+                for (const c of allClients) {
+                    c.postMessage({ type: 'wispAutoRotated', wispurl: nextWisp });
+                }
+            } catch (_) {}
+            return nextWisp;
+        } finally {
+            wispRotatePromise = null;
+        }
+    })();
+
+    return await wispRotatePromise;
 }
 
 let scramjetConfigPromise = null;
@@ -517,7 +539,7 @@ const configReadyPromise = new Promise(resolve => {
     // Safety fallback so requests never hang if config message is delayed
     setTimeout(() => {
         if (!wispConfig.wispurl) {
-            wispConfig.wispurl = "wss://girlspreples.org/wi/";
+            wispConfig.wispurl = FALLBACK_WISPS[0];
         }
         resolve();
     }, 3000);
@@ -655,18 +677,21 @@ scramjet.addEventListener("request", async (e) => {
             duplex: "half",
         };
         try {
-            return await scramjet.client.fetch(e.url, fetchOpts);
+            return await withTimeout(scramjet.client.fetch(e.url, fetchOpts), 7000, 'WISP header timeout');
         } catch (err) {
             if (err && /no bare clients|index out of bounds|unreachable|memory access/i.test(err.message || String(err))) {
-                scramjet.client = null;
-                await ensureBareClient(true);
-                return await scramjet.client.fetch(e.url, fetchOpts);
-            }
-            // Auto-failover to next WISP server if current WISP is blocked on school/enterprise network
-            for (let attempt = 0; attempt < 2; attempt++) {
                 try {
-                    await rotateFallbackWisp();
-                    return await scramjet.client.fetch(e.url, fetchOpts);
+                    scramjet.client = null;
+                    await ensureBareClient(true);
+                    return await withTimeout(scramjet.client.fetch(e.url, fetchOpts), 7000, 'WISP header timeout');
+                } catch (_) {}
+            }
+            // Auto-failover to next WISP server if current WISP fails TLS handshake, times out, or is blocked
+            for (let attempt = 0; attempt < 3; attempt++) {
+                const failedWisp = wispConfig.wispurl;
+                try {
+                    await rotateFallbackWisp(failedWisp);
+                    return await withTimeout(scramjet.client.fetch(e.url, fetchOpts), 7000, 'WISP header timeout');
                 } catch (_) {}
             }
             throw err;

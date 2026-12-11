@@ -1117,7 +1117,7 @@
     let activeGifLoads = 0;
     const MAX_CONCURRENT_GIF_LOADS = 3;
 
-    function fetchWithTimeout(url, opts = {}, timeoutMs = 9000) {
+    function fetchWithTimeout(url, opts = {}, timeoutMs = 16000) {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), timeoutMs);
       return fetch(url, Object.assign({}, opts, { signal: ctrl.signal }))
@@ -1134,7 +1134,7 @@
           const backoffs = [400, 800, 1200, 1800, 2200];
           for (let attempt = 0; attempt < 5; attempt++) {
             try {
-              const res = await fetchWithTimeout(proxifyUrl(job.url), { cache: attempt === 0 ? 'force-cache' : 'no-store' }, 9000);
+              const res = await fetchWithTimeout(proxifyUrl(job.url), { cache: attempt === 0 ? 'force-cache' : 'no-store' }, 16000);
               if (!res.ok) throw new Error('HTTP ' + res.status);
               const blob = await res.blob();
               if (!blob || blob.size === 0 || (blob.type && blob.type.includes('text/html'))) {
@@ -1198,7 +1198,7 @@
         let lastErr = null;
         for (let attempt = 0; attempt < 3; attempt++) {
           try {
-            const res = await fetchWithTimeout(proxifyUrl(apiUrl), { cache: 'no-store' }, 9000);
+            const res = await fetchWithTimeout(proxifyUrl(apiUrl), { cache: 'no-store' }, 16000);
             if (!res.ok) throw new Error('HTTP ' + res.status);
             const ct = (res.headers.get('content-type') || '').toLowerCase();
             if (ct.includes('text/html')) throw new Error('Proxy returned HTML');

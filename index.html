@@ -52,7 +52,7 @@
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
   <script src="scramjet/JS/scramjet.all.js?v=17"></script>
   <script src="scramjet/B/index.js"></script>
-  <script src="scramjet/prxxry.config.js?v=16"></script>
+  <script src="scramjet/prxxry.config.js?v=17"></script>
 
   <link rel="icon" type="image/png" href="assets/favicon.png?v=3">
   <link rel="shortcut icon" href="assets/favicon.ico?v=3">
@@ -1808,7 +1808,7 @@
         scramjet.init();
       }
 
-      const cleanDefaultWisp = "wss://girlspreples.org/wi/";
+      const cleanDefaultWisp = "wss://wisp-us-east-backup.plutoniumnet.work/";
       let currentSavedWisp = localStorage.getItem("proxServer");
       if (currentSavedWisp && (currentSavedWisp.includes("baylib.top") || currentSavedWisp.includes("gointospace.app") || currentSavedWisp.includes("kidsprep"))) {
         localStorage.removeItem("proxServer");
@@ -1841,6 +1841,11 @@
           }
           navigator.serviceWorker.ready.then(r => {
             if (r.active) r.active.postMessage(configMessage);
+          });
+          navigator.serviceWorker.addEventListener('message', (ev) => {
+            if (ev.data && ev.data.type === 'wispAutoRotated' && ev.data.wispurl) {
+              if (typeof _CONFIG !== 'undefined') _CONFIG.wispurl = ev.data.wispurl;
+            }
           });
         }).catch(e => console.warn(e));
       }

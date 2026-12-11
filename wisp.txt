@@ -1,11 +1,10 @@
-wss://girlspreples.org/wi/
-wss://wisp.plutoniumnet.work/
 wss://wisp-us-east-backup.plutoniumnet.work/
 wss://wisp-us-west-backup.plutoniumnet.work/
+wss://kidsmathnest.org/wisp/
+wss://tokyo.new-updates.info/wisp/
+wss://studynestlab.org/sb/w/
+wss://girlspreples.org/wi/
+wss://wisp.plutoniumnet.work/
 wss://wisp-europe.plutoniumnet.work/
 wss://wisp-asia.plutoniumnet.work/
-wss://tokyo.new-updates.info/wisp/
 wss://wisp.mercurywork.shop/
-wss://studynestlab.org/sb/w/
-wss://akmalsunriseschool.com/wisp/
-wss://kidsmathnest.org/wisp/

@@ -83,6 +83,17 @@ html.auth-session-present .auth-gateway-overlay {
   margin-bottom: 24px;
 }
 
+.auth-logo {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  display: block;
+  margin: 0 auto 12px;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.7)) drop-shadow(0 0 16px var(--accent-glow, rgba(255, 255, 255, 0.25)));
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
 .auth-title {
   font-family: "Syne", "Outfit", sans-serif;
   font-size: 26px;

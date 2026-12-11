@@ -247,6 +247,13 @@ function withIframeSafeHeaders(headersObj = {}) {
     return h;
 }
 
+function withTimeout(promise, ms, label = 'Operation timed out') {
+    return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error(label)), ms))
+    ]);
+}
+
 let clientInitPromise = null;
 async function ensureBareClient(forceReconnect = false) {
     if (scramjet.client && !forceReconnect) return scramjet.client;
@@ -256,19 +263,31 @@ async function ensureBareClient(forceReconnect = false) {
         try {
             await configReadyPromise;
             const wisp = wispConfig.wispurl || FALLBACK_WISPS[0];
-            const connection = new BareMux.BareMuxConnection(`/scramjet/B/worker.js`);
-            if (forceReconnect) {
-                await connection.setTransport(`/scramjet/Ep/index.mjs`, [{ wisp }]);
-            } else {
+            let lastErr = null;
+            for (let attempt = 0; attempt < 3; attempt++) {
                 try {
-                    const transport = await connection.getTransport();
-                    if (!transport) {
-                        await connection.setTransport(`/scramjet/Ep/index.mjs`, [{ wisp }]);
+                    const connection = new BareMux.BareMuxConnection(`/scramjet/B/worker.js`);
+                    if (forceReconnect) {
+                        await withTimeout(connection.setTransport(`/scramjet/Ep/index.mjs`, [{ wisp }]), 4000, 'setTransport timeout');
+                    } else {
+                        let transport = null;
+                        try {
+                            transport = await withTimeout(connection.getTransport(), 3500, 'getTransport timeout');
+                        } catch (_) {
+                            transport = null;
+                        }
+                        if (!transport) {
+                            await withTimeout(connection.setTransport(`/scramjet/Ep/index.mjs`, [{ wisp }]), 4000, 'setTransport timeout');
+                        }
                     }
-                } catch (_) {
-                    await connection.setTransport(`/scramjet/Ep/index.mjs`, [{ wisp }]);
+                    scramjet.client = new BareMux.BareClient(`/scramjet/B/worker.js`);
+                    return scramjet.client;
+                } catch (err) {
+                    lastErr = err;
+                    await new Promise(r => setTimeout(r, 350 * (attempt + 1)));
                 }
             }
+            // Fallback: still instantiate BareClient so requests can attempt direct port acquisition
             scramjet.client = new BareMux.BareClient(`/scramjet/B/worker.js`);
             return scramjet.client;
         } finally {

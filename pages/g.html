@@ -770,6 +770,88 @@
       }
     }
 
+    // Per-game play-time tracking (saved in localStorage under athyx_game_stats)
+    const ATHYX_STATS_KEY = "athyx_game_stats";
+    let playSessionGame = null;
+    let playSessionLastTick = 0;
+    let playSessionInterval = null;
+
+    function flushGamePlayTime() {
+      if (!playSessionGame || !playSessionLastTick) return;
+      const now = Date.now();
+      const deltaSec = Math.floor((now - playSessionLastTick) / 1000);
+      if (deltaSec <= 0) return;
+      playSessionLastTick = now;
+      try {
+        const raw = localStorage.getItem(ATHYX_STATS_KEY);
+        const stats = raw ? JSON.parse(raw) : {};
+        const key = (playSessionGame.path || playSessionGame.name || "").toLowerCase();
+        if (!key) return;
+        const prev = stats[key] || {
+          name: playSessionGame.name,
+          icon: playSessionGame.icon || "",
+          path: playSessionGame.path || "",
+          totalSeconds: 0,
+          sessions: 1,
+          lastPlayed: now
+        };
+        prev.name = playSessionGame.name || prev.name;
+        if (playSessionGame.icon) prev.icon = playSessionGame.icon;
+        prev.totalSeconds = (prev.totalSeconds || 0) + deltaSec;
+        prev.lastPlayed = now;
+        stats[key] = prev;
+        localStorage.setItem(ATHYX_STATS_KEY, JSON.stringify(stats));
+      } catch (_) { }
+    }
+
+    function startGamePlayTracking(game) {
+      stopGamePlayTracking();
+      if (!game || !game.name) return;
+      playSessionGame = game;
+      playSessionLastTick = Date.now();
+      try {
+        const raw = localStorage.getItem(ATHYX_STATS_KEY);
+        const stats = raw ? JSON.parse(raw) : {};
+        const key = (game.path || game.name || "").toLowerCase();
+        const now = Date.now();
+        const prev = stats[key] || {
+          name: game.name,
+          icon: game.icon || "",
+          path: game.path || "",
+          totalSeconds: 0,
+          sessions: 0,
+          lastPlayed: now
+        };
+        prev.name = game.name;
+        if (game.icon) prev.icon = game.icon;
+        prev.sessions = (prev.sessions || 0) + 1;
+        prev.lastPlayed = now;
+        stats[key] = prev;
+        localStorage.setItem(ATHYX_STATS_KEY, JSON.stringify(stats));
+      } catch (_) { }
+      playSessionInterval = setInterval(flushGamePlayTime, 10000);
+    }
+
+    function stopGamePlayTracking() {
+      flushGamePlayTime();
+      if (playSessionInterval) {
+        clearInterval(playSessionInterval);
+        playSessionInterval = null;
+      }
+      playSessionGame = null;
+      playSessionLastTick = 0;
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        flushGamePlayTime();
+      } else if (playSessionGame) {
+        playSessionLastTick = Date.now();
+      }
+    });
+    window.addEventListener("pagehide", flushGamePlayTime);
+    window.addEventListener("beforeunload", flushGamePlayTime);
+
     async function launchGame(game) {
       activeGameObj = game;
       loadingModalText.textContent = `Loading ${game.name}...`;
@@ -1526,6 +1608,8 @@ iframe {
           gameStage.classList.add("show");
         }
 
+        startGamePlayTracking(game);
+
         try {
           window.parent.postMessage({ action: "athyx_game_active", active: true, title: game.name }, "*");
         } catch (e) { }
@@ -1542,6 +1626,7 @@ iframe {
     }
 
     function closeActiveGame() {
+      stopGamePlayTracking();
       gameStage.classList.remove("show");
       gameStageIframe.srcdoc = "";
       activeGameObj = null;

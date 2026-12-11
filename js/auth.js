@@ -165,6 +165,7 @@ let unsubUserDoc = null;
 let unsubDeviceBan = null;
 
 function setAdminUIVisible(isAdmin) {
+  localStorage.setItem('athyx_is_admin', isAdmin ? 'true' : 'false');
   const dropAdminBtn = document.getElementById('user-admin-btn');
   const dockAdminBtn = document.getElementById('dock-admin-btn');
   if (dropAdminBtn) dropAdminBtn.style.display = isAdmin ? 'flex' : 'none';
@@ -525,6 +526,11 @@ function unlockGateway(user) {
   setTimeout(() => backupFirebaseAuthToken(auth.currentUser || user), 400);
   setFormLoading(false);
 }
+
+// Allow child pages (like account) to trigger logout
+window.__ATHYX_LOGOUT__ = () => {
+  logOutUser();
+};
 
 // Allow child pages (like chat) to trigger a quick sign-in modal if Firebase token expired
 window.__ATHYX_OPEN_REAUTH__ = (message) => {

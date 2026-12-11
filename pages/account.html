@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Account — Athyx Network</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="../themes.css?v=6">
+  <script src="../js/themes.js?v=7"></script>
+  <script src="../js/cdn-config.js?v=1"></script>
+  <link rel="icon" type="image/png" href="../assets/favicon.png?v=3">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+      width: 100%;
+      background-color: #000000;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1.25px, transparent 1.25px);
+      background-size: 24px 24px;
+      background-attachment: fixed;
+      color: var(--text, #ffffff);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    }
+
+    .account-shell {
+      position: relative;
+      z-index: 2;
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 36px 24px 72px;
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .glass-card {
+      background: rgba(10, 10, 14, 0.72);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 20px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Profile Header */
+    .profile-card {
+      padding: 26px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .profile-left {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .profile-avatar {
+      width: 68px;
+      height: 68px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+      border: 1px solid var(--accent, rgba(255, 255, 255, 0.25));
+      box-shadow: 0 0 22px var(--accent-dim, rgba(255, 255, 255, 0.12));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Outfit", sans-serif;
+      font-size: 28px;
+      font-weight: 800;
+      color: #ffffff;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .profile-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .profile-name-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .profile-username {
+      font-family: "Outfit", sans-serif;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+      line-height: 1.1;
+    }
+
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #d4d4d8;
+    }
+
+    .role-badge.admin {
+      background: var(--accent-dim, rgba(255, 255, 255, 0.14));
+      border-color: var(--accent, #ffffff);
+      color: #ffffff;
+      box-shadow: 0 0 12px var(--accent-dim, rgba(255, 255, 255, 0.2));
+    }
+
+    .profile-uid-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-muted, #a1a1aa);
+    }
+
+    .uid-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      color: #d4d4d8;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .uid-pill:hover {
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+    }
+
+    .profile-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .action-btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--accent, rgba(255, 255, 255, 0.3));
+      transform: translateY(-1px);
+    }
+
+    .action-btn.admin-btn {
+      background: var(--accent-dim, rgba(255, 255, 255, 0.12));
+      border-color: var(--accent, rgba(255, 255, 255, 0.35));
+    }
+
+    .action-btn.danger-btn {
+      background: rgba(248, 113, 113, 0.1);
+      border-color: rgba(248, 113, 113, 0.28);
+      color: #fca5a5;
+    }
+
+    .action-btn.danger-btn:hover {
+      background: rgba(248, 113, 113, 0.2);
+      border-color: rgba(248, 113, 113, 0.55);
+      color: #ffffff;
+    }
+
+    /* Summary Stat Tiles */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .stat-tile {
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted, #a1a1aa);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .stat-label i {
+      color: var(--accent, #ffffff);
+      font-size: 13px;
+    }
+
+    .stat-value {
+      font-family: "Outfit", sans-serif;
+      font-size: 26px;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Ranked Games Card */
+    .ranking-card {
+      padding: 24px 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .ranking-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .ranking-title {
+      font-family: "Outfit", sans-serif;
+      font-size: 19px;
+      font-weight: 700;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ranking-title i {
+      color: var(--accent, #ffffff);
+    }
+
+    .ranking-sub {
+      font-size: 13px;
+      color: var(--text-muted, #a1a1aa);
+      margin-top: 2px;
+    }
+
+    .ranking-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .game-stat-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .game-stat-row:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(255, 255, 255, 0.16);
+      transform: translateY(-1px);
+    }
+
+    .rank-badge {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: "Outfit", sans-serif;
+      font-size: 14px;
+      font-weight: 800;
+      background: rgba(255, 255, 255, 0.06);
+      color: #a1a1aa;
+      flex-shrink: 0;
+    }
+
+    .rank-badge.rank-1 {
+      background: rgba(250, 204, 21, 0.16);
+      border: 1px solid rgba(250, 204, 21, 0.45);
+      color: #facc15;
+    }
+
+    .rank-badge.rank-2 {
+      background: rgba(226, 232, 240, 0.14);
+      border: 1px solid rgba(226, 232, 240, 0.38);
+      color: #e2e8f0;
+    }
+
+    .rank-badge.rank-3 {
+      background: rgba(251, 146, 60, 0.16);
+      border: 1px solid rgba(251, 146, 60, 0.4);
+      color: #fb923c;
+    }
+
+    .game-icon-box {
+      width: 46px;
+      height: 46px;
+      border-radius: 11px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .game-icon-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .game-icon-box i {
+      color: var(--text-muted, #a1a1aa);
+      font-size: 18px;
+    }
+
+    .game-stat-main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .game-stat-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .game-stat-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .game-stat-time {
+      font-family: "Outfit", sans-serif;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--accent, #ffffff);
+      flex-shrink: 0;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent, #ffffff), rgba(255, 255, 255, 0.85));
+      transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .game-stat-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-muted, #a1a1aa);
+    }
+
+    .empty-state {
+      padding: 46px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      color: var(--text-muted, #a1a1aa);
+    }
+
+    .empty-state i {
+      font-size: 36px;
+      color: rgba(255, 255, 255, 0.2);
+    }
+
+    .empty-state p {
+      font-size: 14px;
+      max-width: 340px;
+      line-height: 1.5;
+    }
+
+    @media (max-width: 700px) {
+      .account-shell {
+        padding: 20px 14px 56px;
+      }
+
+      .stats-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .profile-card {
+        padding: 20px;
+      }
+
+      .ranking-card {
+        padding: 18px;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="account-shell">
+    <!-- Profile Header -->
+    <section class="glass-card profile-card">
+      <div class="profile-left">
+        <div class="profile-avatar" id="profileAvatar">?</div>
+        <div class="profile-meta">
+          <div class="profile-name-row">
+            <h1 class="profile-username" id="profileUsername">Guest</h1>
+            <span class="role-badge" id="profileRoleBadge">Member</span>
+          </div>
+          <div class="profile-uid-row">
+            <span>User ID:</span>
+            <button type="button" class="uid-pill" id="profileUidPill" title="Click to copy User ID">—</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="profile-actions">
+        <button type="button" class="action-btn admin-btn" id="openAdminBtn" style="display: none;">
+          <i class="fa-solid fa-shield-halved"></i>
+          <span>Admin Dashboard</span>
+        </button>
+        <button type="button" class="action-btn danger-btn" id="logoutBtn">
+          <i class="fa-solid fa-right-from-bracket"></i>
+          <span>Log Out</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Summary Stats -->
+    <section class="stats-grid">
+      <div class="glass-card stat-tile">
+        <div class="stat-label"><i class="fa-solid fa-clock"></i> Total Play Time</div>
+        <div class="stat-value" id="statTotalTime">0m</div>
+      </div>
+      <div class="glass-card stat-tile">
+        <div class="stat-label"><i class="fa-solid fa-gamepad"></i> Games Played</div>
+        <div class="stat-value" id="statGamesCount">0</div>
+      </div>
+      <div class="glass-card stat-tile">
+        <div class="stat-label"><i class="fa-solid fa-trophy"></i> Most Played</div>
+        <div class="stat-value" id="statTopGame">—</div>
+      </div>
+    </section>
+
+    <!-- Ranked Game Stats -->
+    <section class="glass-card ranking-card">
+      <div class="ranking-header">
+        <div>
+          <h2 class="ranking-title"><i class="fa-solid fa-ranking-star"></i> Games Ranked by Play Time</h2>
+          <p class="ranking-sub">Your most-played games automatically tracked while you play.</p>
+        </div>
+        <button type="button" class="action-btn" id="clearStatsBtn" style="padding: 8px 13px; font-size: 12.5px;">
+          <i class="fa-solid fa-rotate-left"></i>
+          <span>Reset Stats</span>
+        </button>
+      </div>
+
+      <div class="ranking-list" id="rankingList"></div>
+    </section>
+  </div>
+
+  <script>
+    const STATS_KEY = "athyx_game_stats";
+
+    function readUserSession() {
+      try {
+        const raw = localStorage.getItem("athyx_user");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") return parsed;
+        }
+      } catch (_) { }
+      return { username: "Guest", uid: "", email: "" };
+    }
+
+    function readGameStats() {
+      try {
+        const raw = localStorage.getItem(STATS_KEY);
+        const obj = raw ? JSON.parse(raw) : {};
+        return obj && typeof obj === "object" ? obj : {};
+      } catch (_) {
+        return {};
+      }
+    }
+
+    function formatPlayTime(totalSeconds) {
+      const s = Math.max(0, Math.floor(totalSeconds || 0));
+      if (s < 60) return `${s}s`;
+      const mins = Math.floor(s / 60);
+      const remSec = s % 60;
+      if (mins < 60) return remSec > 0 && mins < 10 ? `${mins}m ${remSec}s` : `${mins}m`;
+      const hrs = Math.floor(mins / 60);
+      const remMin = mins % 60;
+      return remMin > 0 ? `${hrs}h ${remMin}m` : `${hrs}h`;
+    }
+
+    function formatRelativeTime(ts) {
+      if (!ts) return "Recently";
+      const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+      if (diffSec < 60) return "Just now";
+      if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+      if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+      return `${Math.floor(diffSec / 86400)}d ago`;
+    }
+
+    function resolveIconUrl(icon) {
+      if (!icon) return "";
+      const base = window.AthyxCdn ? window.AthyxCdn.getUbgAssetsBase() : "https://cdn.jsdelivr.net/gh/daniil-athyx/ubg-assets@main/";
+      if (icon.startsWith("http")) return window.AthyxCdn ? window.AthyxCdn.rewriteUrl(icon) : icon;
+      if (icon.startsWith("../") || icon.startsWith("/")) return new URL(icon, location.href).href;
+      return base + encodeURI(icon);
+    }
+
+    function renderProfile() {
+      const user = readUserSession();
+      const username = user.username || "Guest";
+      const uid = user.uid || "";
+      const isAdmin = username.toLowerCase() === "athyx" || user.role === "admin" || localStorage.getItem("athyx_is_admin") === "true";
+
+      document.getElementById("profileUsername").textContent = username;
+      document.getElementById("profileAvatar").textContent = username.charAt(0).toUpperCase() || "?";
+
+      const badge = document.getElementById("profileRoleBadge");
+      if (isAdmin) {
+        badge.className = "role-badge admin";
+        badge.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Admin';
+        document.getElementById("openAdminBtn").style.display = "inline-flex";
+      } else {
+        badge.className = "role-badge";
+        badge.textContent = "Member";
+        document.getElementById("openAdminBtn").style.display = "none";
+      }
+
+      const uidPill = document.getElementById("profileUidPill");
+      if (uid) {
+        uidPill.textContent = uid.length > 16 ? uid.slice(0, 14) + "…" : uid;
+        uidPill.onclick = () => {
+          navigator.clipboard?.writeText(uid).then(() => {
+            const orig = uidPill.textContent;
+            uidPill.textContent = "Copied!";
+            setTimeout(() => { uidPill.textContent = orig; }, 1200);
+          }).catch(() => { });
+        };
+      } else {
+        uidPill.textContent = "Not signed in";
+      }
+    }
+
+    function renderStats() {
+      const statsMap = readGameStats();
+      const entries = Object.values(statsMap)
+        .filter(e => e && e.name && (e.totalSeconds || 0) >= 0)
+        .sort((a, b) => (b.totalSeconds || 0) - (a.totalSeconds || 0));
+
+      const totalSeconds = entries.reduce((sum, e) => sum + (e.totalSeconds || 0), 0);
+      document.getElementById("statTotalTime").textContent = formatPlayTime(totalSeconds);
+      document.getElementById("statGamesCount").textContent = String(entries.length);
+      document.getElementById("statTopGame").textContent = entries.length > 0 ? entries[0].name : "—";
+
+      const listEl = document.getElementById("rankingList");
+      listEl.innerHTML = "";
+
+      if (entries.length === 0) {
+        listEl.innerHTML = `
+          <div class="empty-state">
+            <i class="fa-solid fa-gamepad"></i>
+            <p>No game stats yet. Launch any game from the Games tab and your play time will automatically be ranked here.</p>
+            <button type="button" class="action-btn" onclick="window.parent.postMessage({ action: 'navigate', tab: 'games' }, '*')">
+              <i class="fa-solid fa-play"></i>
+              <span>Browse Games</span>
+            </button>
+          </div>
+        `;
+        return;
+      }
+
+      const maxSec = Math.max(1, entries[0].totalSeconds || 1);
+
+      entries.forEach((entry, idx) => {
+        const rank = idx + 1;
+        const pct = Math.max(4, Math.min(100, Math.round(((entry.totalSeconds || 0) / maxSec) * 100)));
+        const iconUrl = resolveIconUrl(entry.icon);
+
+        const row = document.createElement("div");
+        row.className = "game-stat-row";
+
+        const rankClass = rank === 1 ? "rank-1" : (rank === 2 ? "rank-2" : (rank === 3 ? "rank-3" : ""));
+        const sessionsText = `${entry.sessions || 1} ${(entry.sessions || 1) === 1 ? "session" : "sessions"}`;
+        const lastPlayedText = formatRelativeTime(entry.lastPlayed);
+
+        row.innerHTML = `
+          <div class="rank-badge ${rankClass}">#${rank}</div>
+          <div class="game-icon-box">
+            ${iconUrl ? `<img src="${iconUrl}" alt="" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='block';"><i class="fa-solid fa-gamepad" style="display:none;"></i>` : '<i class="fa-solid fa-gamepad"></i>'}
+          </div>
+          <div class="game-stat-main">
+            <div class="game-stat-top">
+              <div class="game-stat-name"></div>
+              <div class="game-stat-time">${formatPlayTime(entry.totalSeconds)}</div>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="width: ${pct}%;"></div>
+            </div>
+            <div class="game-stat-meta">
+              <span><i class="fa-solid fa-play" style="margin-right:4px;font-size:10px;"></i>${sessionsText}</span>
+              <span><i class="fa-regular fa-clock" style="margin-right:4px;font-size:10px;"></i>Last played ${lastPlayedText}</span>
+            </div>
+          </div>
+        `;
+        row.querySelector(".game-stat-name").textContent = entry.name;
+        listEl.appendChild(row);
+      });
+    }
+
+    document.getElementById("openAdminBtn").onclick = () => {
+      try {
+        window.parent.postMessage({ action: "navigate", tab: "admin" }, "*");
+      } catch (_) { }
+    };
+
+    document.getElementById("logoutBtn").onclick = () => {
+      try {
+        window.parent.postMessage({ action: "athyx_logout" }, "*");
+      } catch (_) { }
+    };
+
+    document.getElementById("clearStatsBtn").onclick = () => {
+      if (confirm("Reset all your local game play-time stats?")) {
+        localStorage.removeItem(STATS_KEY);
+        renderStats();
+      }
+    };
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === STATS_KEY) renderStats();
+      if (e.key === "athyx_user" || e.key === "athyx_is_admin") renderProfile();
+    });
+
+    renderProfile();
+    renderStats();
+  </script>
+  <script src="../js/particle.js"></script>
+</body>
+
+</html>

@@ -46,7 +46,7 @@
   <link rel="stylesheet" href="auth.css?v=7">
   <script src="js/themes.js?v=7"></script>
   <script src="js/cdn-config.js?v=1"></script>
-  <script type="module" src="js/auth.js?v=5"></script>
+  <script type="module" src="js/auth.js?v=6"></script>
 
   <!-- Scramjet and BareMux Proxy Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
@@ -1671,8 +1671,8 @@
         <button class="nav-app-btn dock-item" data-tab="settings" onclick="navigateRoute('ath://settings')" title="Settings">
           <i class="fa-solid fa-sliders"></i>
         </button>
-        <button class="nav-app-btn dock-item" id="dock-admin-btn" data-tab="admin" onclick="navigateRoute('ath://admin')" title="Admin Dashboard" style="display: none;">
-          <i class="fa-solid fa-shield-halved"></i>
+        <button class="nav-app-btn dock-item" id="nav-account-btn" data-tab="account" onclick="navigateRoute('ath://account')" title="Account">
+          <i class="fa-solid fa-user"></i>
         </button>
       </div>
     </div>
@@ -1754,6 +1754,12 @@
         src: 'pages/chat.html',
         title: 'Chat',
         icon: 'fa-comments'
+      },
+      'ath://account': {
+        key: 'account',
+        src: 'pages/account.html',
+        title: 'Account',
+        icon: 'fa-user'
       },
       'ath://admin': {
         key: 'admin',
@@ -1855,6 +1861,7 @@
       if (url.includes("pages/homepage.html")) return "ath://home";
       if (url.includes("pages/cloud.html")) return "ath://cloud";
       if (url.includes("pages/settings.html")) return "ath://settings";
+      if (url.includes("pages/account.html")) return "ath://account";
       if (url.includes("NT.html")) return "ath://hometab";
       const marker = "/scramjet/JS/scramjet/";
       let current = url;
@@ -2546,6 +2553,10 @@
         }
         updateTabsUI();
         updateAddressBar();
+      } else if (event.data.action === "athyx_logout") {
+        if (typeof window.__ATHYX_LOGOUT__ === "function") {
+          window.__ATHYX_LOGOUT__();
+        }
       } else if (event.data.action === "athyx_wisp_change" && event.data.wispurl) {
         const newWisp = event.data.wispurl;
         localStorage.setItem("proxServer", newWisp);

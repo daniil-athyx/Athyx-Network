@@ -1819,10 +1819,10 @@
       if (typeof BareMux !== 'undefined' && BareMux.BareMuxConnection) {
         bareMuxConn = new BareMux.BareMuxConnection('/scramjet/B/worker.js');
         const defaultWisp = currentSavedWisp || (typeof _CONFIG !== 'undefined' ? _CONFIG.wispurl : cleanDefaultWisp);
-        transportInitPromise = bareMuxConn.setTransport('/scramjet/Ep/index.mjs', [{ wisp: defaultWisp }]).catch(e => console.warn(e));
+        transportInitPromise = bareMuxConn.setTransport('/scramjet/Ep/index.mjs?v=2', [{ wisp: defaultWisp }]).catch(e => console.warn(e));
         window.addEventListener('wispUrlUpdated', (e) => {
           if (e.detail && e.detail.newUrl) {
-            bareMuxConn.setTransport('/scramjet/Ep/index.mjs', [{ wisp: e.detail.newUrl }]).catch(err => console.warn(err));
+            bareMuxConn.setTransport('/scramjet/Ep/index.mjs?v=2', [{ wisp: e.detail.newUrl }]).catch(err => console.warn(err));
           }
         });
       }

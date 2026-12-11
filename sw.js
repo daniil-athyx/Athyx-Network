@@ -267,7 +267,7 @@ async function ensureBareClient(forceReconnect = false) {
                 if (!sharedBareConn) {
                     sharedBareConn = new BareMux.BareMuxConnection(`/scramjet/B/worker.js`);
                 }
-                await withTimeout(sharedBareConn.setTransport(`/scramjet/Ep/index.mjs`, [{ wisp }]), 6000, 'setTransport timeout');
+                await withTimeout(sharedBareConn.setTransport(`/scramjet/Ep/index.mjs?v=2`, [{ wisp }]), 6000, 'setTransport timeout');
             }
             if (!scramjet.client) {
                 scramjet.client = new BareMux.BareClient(`/scramjet/B/worker.js`);

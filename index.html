@@ -1676,6 +1676,9 @@
         <button class="nav-app-btn dock-item" data-tab="chat" onclick="navigateRoute('ath://chat')" title="Chat">
           <i class="fa-solid fa-comments"></i>
         </button>
+        <button class="nav-app-btn dock-item" data-tab="shop" onclick="navigateRoute('ath://shop')" title="Shop">
+          <i class="fa-solid fa-store"></i>
+        </button>
         <div class="nav-app-divider"></div>
         <button class="nav-app-btn dock-item" data-tab="settings" onclick="navigateRoute('ath://settings')" title="Settings">
           <i class="fa-solid fa-sliders"></i>
@@ -1763,6 +1766,12 @@
         src: 'pages/chat.html',
         title: 'Chat',
         icon: 'fa-comments'
+      },
+      'ath://shop': {
+        key: 'shop',
+        src: 'pages/shop.html',
+        title: 'Shop',
+        icon: 'fa-store'
       },
       'ath://account': {
         key: 'account',
@@ -1878,6 +1887,7 @@
       if (url.includes("pages/homepage.html")) return "ath://home";
       if (url.includes("pages/cloud.html")) return "ath://cloud";
       if (url.includes("pages/settings.html")) return "ath://settings";
+      if (url.includes("pages/shop.html")) return "ath://shop";
       if (url.includes("pages/account.html")) return "ath://account";
       if (url.includes("NT.html")) return "ath://hometab";
       const marker = "/scramjet/JS/scramjet/";

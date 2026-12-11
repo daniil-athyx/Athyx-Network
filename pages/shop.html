@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shop — Athyx Network</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="../themes.css?v=6">
+  <script src="../js/themes.js?v=7"></script>
+  <script src="../js/shop-catalog.js?v=1"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+      width: 100%;
+      background-color: #000000;
+      background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1.25px, transparent 1.25px);
+      background-size: 24px 24px;
+      background-attachment: fixed;
+      color: var(--text-main, #ffffff);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .shop-shell {
+      position: relative;
+      z-index: 2;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 32px 24px 72px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 20px;
+      box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Hero Header */
+    .shop-hero {
+      padding: 24px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .hero-left {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .hero-title-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hero-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: rgba(250, 204, 21, 0.12);
+      border: 1px solid rgba(250, 204, 21, 0.32);
+      color: #facc15;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 19px;
+      flex-shrink: 0;
+    }
+
+    .hero-title {
+      font-family: "Outfit", sans-serif;
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #ffffff;
+    }
+
+    .hero-sub {
+      font-size: 13.5px;
+      color: var(--text-muted, #a1a1aa);
+      line-height: 1.45;
+    }
+
+    .hero-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .balance-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 18px;
+      border-radius: 14px;
+      background: rgba(250, 204, 21, 0.1);
+      border: 1px solid rgba(250, 204, 21, 0.34);
+    }
+
+    .balance-pill i {
+      font-size: 18px;
+      color: #facc15;
+    }
+
+    .balance-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.15;
+    }
+
+    .balance-val {
+      font-family: "Outfit", sans-serif;
+      font-size: 20px;
+      font-weight: 800;
+      color: #facc15;
+    }
+
+    .balance-label {
+      font-size: 11px;
+      color: rgba(250, 204, 21, 0.78);
+      font-weight: 600;
+    }
+
+    /* Live Preview Banner */
+    .preview-bar {
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .preview-left {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .preview-tag {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted, #a1a1aa);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .preview-chat-mock {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .preview-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+      color: #ffffff;
+    }
+
+    .preview-name {
+      font-family: "Outfit", sans-serif;
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .preview-color-label {
+      font-size: 12.5px;
+      color: var(--text-muted, #a1a1aa);
+    }
+
+    .reset-btn {
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #d4d4d8;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.16s ease;
+    }
+
+    .reset-btn:hover {
+      background: rgba(255, 255, 255, 0.11);
+      color: #ffffff;
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pills {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pill {
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-muted, #a1a1aa);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .filter-pill:hover {
+      background: rgba(255, 255, 255, 0.09);
+      color: #ffffff;
+    }
+
+    .filter-pill.active {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.35);
+      color: #ffffff;
+    }
+
+    .shop-count {
+      font-size: 12.5px;
+      color: var(--text-muted, #a1a1aa);
+    }
+
+    /* Item Grid */
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 14px;
+    }
+
+    .shop-card {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .shop-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(255, 255, 255, 0.24);
+      background: rgba(255, 255, 255, 0.055);
+    }
+
+    .shop-card.equipped {
+      border-color: rgba(250, 204, 21, 0.6);
+      box-shadow: 0 0 24px rgba(250, 204, 21, 0.12);
+    }
+
+    .swatch-box {
+      height: 74px;
+      border-radius: 13px;
+      background: rgba(0, 0, 0, 0.52);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 12px;
+      position: relative;
+    }
+
+    .swatch-strip {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+    }
+
+    .swatch-username {
+      font-family: "Outfit", sans-serif;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .card-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-name {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #ffffff;
+    }
+
+    .rarity-pill {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .rarity-common {
+      background: rgba(255, 255, 255, 0.08);
+      color: #d4d4d8;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .rarity-rare {
+      background: rgba(56, 189, 248, 0.14);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .rarity-epic {
+      background: rgba(192, 132, 252, 0.16);
+      color: #d8b4fe;
+      border: 1px solid rgba(192, 132, 252, 0.38);
+    }
+
+    .rarity-mythic {
+      background: rgba(250, 204, 21, 0.16);
+      color: #fde047;
+      border: 1px solid rgba(250, 204, 21, 0.45);
+    }
+
+    .card-type {
+      font-size: 12px;
+      color: var(--text-muted, #a1a1aa);
+      margin-top: -6px;
+    }
+
+    .buy-btn {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: all 0.16s ease;
+    }
+
+    .buy-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
+    .buy-btn.can-buy {
+      background: rgba(250, 204, 21, 0.16);
+      border-color: rgba(250, 204, 21, 0.42);
+      color: #fde047;
+    }
+
+    .buy-btn.can-buy:hover {
+      background: rgba(250, 204, 21, 0.26);
+      color: #ffffff;
+    }
+
+    .buy-btn.is-equipped {
+      background: rgba(34, 197, 94, 0.18);
+      border-color: rgba(34, 197, 94, 0.48);
+      color: #86efac;
+    }
+
+    .buy-btn:disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .empty-grid {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 48px 20px;
+      color: var(--text-muted, #a1a1aa);
+      font-size: 14px;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 9999;
+      padding: 11px 16px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.7);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="shop-shell">
+    <!-- Hero -->
+    <section class="glass-card shop-hero">
+      <div class="hero-left">
+        <div class="hero-title-row">
+          <div class="hero-icon"><i class="fa-solid fa-store"></i></div>
+          <h1 class="hero-title">Name Color Shop</h1>
+        </div>
+        <p class="hero-sub">Spend your game playtime points on solid colors, gradients, and animated Mythic gradients for Chat &amp; your Profile.</p>
+      </div>
+
+      <div class="hero-right">
+        <div class="balance-pill">
+          <i class="fa-solid fa-coins"></i>
+          <div class="balance-meta">
+            <span class="balance-val" id="balanceVal">0 pts</span>
+            <span class="balance-label">5 pts / min played</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live Preview -->
+    <section class="glass-card preview-bar">
+      <div class="preview-left">
+        <span class="preview-tag">Live Preview</span>
+        <div class="preview-chat-mock">
+          <div class="preview-avatar" id="previewAvatar">?</div>
+          <div>
+            <div class="preview-name" id="previewName">Member</div>
+            <div class="preview-color-label" id="previewColorLabel">Default White</div>
+          </div>
+        </div>
+      </div>
+      <button type="button" class="reset-btn" id="resetColorBtn">
+        <i class="fa-solid fa-rotate-left"></i> Reset to Default
+      </button>
+    </section>
+
+    <!-- Filters -->
+    <div class="filter-bar">
+      <div class="filter-pills" id="filterPills">
+        <button type="button" class="filter-pill active" data-filter="all">All</button>
+        <button type="button" class="filter-pill" data-filter="gradient">Gradients</button>
+        <button type="button" class="filter-pill" data-filter="solid">Solid Colors</button>
+        <button type="button" class="filter-pill" data-filter="animated">Animated</button>
+        <button type="button" class="filter-pill" data-filter="owned">Owned</button>
+      </div>
+      <div class="shop-count" id="shopCountLabel"></div>
+    </div>
+
+    <!-- Shop Grid -->
+    <section class="shop-grid" id="shopGrid"></section>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="../js/particle.js"></script>
+  <script type="module">
+    import { initializeApp, getApps, getApp } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
+    import {
+      getAuth,
+      initializeAuth,
+      browserLocalPersistence,
+      indexedDBLocalPersistence,
+      setPersistence,
+      onAuthStateChanged
+    } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      updateDoc,
+      serverTimestamp
+    } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
+    import { firebaseConfig } from './chat-config.js';
+
+    const Shop = window.AthyxShop;
+    const FB_AUTH_LS_KEY = `firebase:authUser:${firebaseConfig.apiKey}:[DEFAULT]`;
+    try {
+      if (!localStorage.getItem(FB_AUTH_LS_KEY)) {
+        const backup = localStorage.getItem('athyx_fb_auth_backup');
+        if (backup) localStorage.setItem(FB_AUTH_LS_KEY, backup);
+      }
+    } catch (_) {}
+
+    const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+    let auth;
+    try {
+      auth = initializeAuth(app, { persistence: [browserLocalPersistence, indexedDBLocalPersistence] });
+    } catch (_) {
+      auth = getAuth(app);
+      setPersistence(auth, browserLocalPersistence).catch(() => {});
+    }
+    const db = getFirestore(app);
+
+    let currentUser = null;
+    let activeFilter = 'all';
+    let hoveredColorId = null;
+
+    const balanceValEl = document.getElementById('balanceVal');
+    const previewAvatarEl = document.getElementById('previewAvatar');
+    const previewNameEl = document.getElementById('previewName');
+    const previewColorLabelEl = document.getElementById('previewColorLabel');
+    const shopGridEl = document.getElementById('shopGrid');
+    const shopCountLabelEl = document.getElementById('shopCountLabel');
+    const toastEl = document.getElementById('toast');
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2800);
+    }
+
+    function getUsername() {
+      try {
+        const fb = window.parent && window.parent.__ATHYX_AUTH__ && window.parent.__ATHYX_AUTH__.currentUser;
+        if (fb && fb.displayName) return fb.displayName;
+      } catch (_) {}
+      if (currentUser && currentUser.displayName) return currentUser.displayName;
+      const saved = localStorage.getItem('athyx_user');
+      if (saved) {
+        if (saved.trim().startsWith('{')) {
+          try { const p = JSON.parse(saved); if (p.username) return p.username; } catch (_) {}
+        }
+        return saved.trim();
+      }
+      return 'Member';
+    }
+
+    async function syncShopToFirestore() {
+      const uid = currentUser && currentUser.uid;
+      if (!uid) return;
+      try {
+        await updateDoc(doc(db, 'users', uid), {
+          nameColor: Shop.getEquippedColorId() || '',
+          ownedNameColors: Shop.getOwnedColorIds(),
+          shopSpent: Shop.getSpentPoints(),
+          updatedAt: serverTimestamp()
+        });
+      } catch (err) {
+        console.warn('[Athyx Shop] Firestore sync skipped:', err?.code || err?.message);
+      }
+    }
+
+    async function loadShopFromFirestore(uid) {
+      if (!uid) return;
+      try {
+        const snap = await getDoc(doc(db, 'users', uid));
+        if (!snap.exists()) return;
+        const d = snap.data() || {};
+        if (Array.isArray(d.ownedNameColors) && d.ownedNameColors.length > 0) {
+          const merged = Array.from(new Set([...Shop.getOwnedColorIds(), ...d.ownedNameColors]));
+          Shop.setOwnedColorIds(merged);
+        }
+        if (typeof d.shopSpent === 'number' && d.shopSpent > Shop.getSpentPoints()) {
+          Shop.setSpentPoints(d.shopSpent);
+        }
+        if (typeof d.nameColor === 'string' && d.nameColor && !Shop.getEquippedColorId()) {
+          Shop.setEquippedColorId(d.nameColor);
+        }
+        renderAll();
+      } catch (_) {}
+    }
+
+    function updatePreview(overrideColorId = null) {
+      const uname = getUsername();
+      previewNameEl.textContent = uname;
+      previewAvatarEl.textContent = uname.charAt(0).toUpperCase() || '?';
+      const activeId = overrideColorId !== null ? overrideColorId : Shop.getEquippedColorId();
+      const item = Shop.getItemById(activeId);
+      Shop.applyNameColorToElement(previewNameEl, activeId);
+      if (item) {
+        previewColorLabelEl.textContent = (overrideColorId !== null ? 'Previewing: ' : 'Equipped: ') + item.name;
+      } else {
+        previewColorLabelEl.textContent = 'Equipped: Default White';
+      }
+    }
+
+    function renderAll() {
+      const balance = Shop.getAvailablePoints();
+      const owned = new Set(Shop.getOwnedColorIds());
+      const equipped = Shop.getEquippedColorId();
+      const uname = getUsername();
+
+      balanceValEl.textContent = `${balance.toLocaleString()} pts`;
+      updatePreview(hoveredColorId);
+
+      const items = Shop.ITEMS.filter((item) => {
+        if (activeFilter === 'gradient') return item.category === 'gradient';
+        if (activeFilter === 'solid') return item.category === 'solid';
+        if (activeFilter === 'animated') return Boolean(item.animated);
+        if (activeFilter === 'owned') return owned.has(item.id);
+        return true;
+      });
+
+      shopCountLabelEl.textContent = `${items.length} ${items.length === 1 ? 'item' : 'items'} • ${owned.size} owned`;
+      shopGridEl.innerHTML = '';
+
+      if (items.length === 0) {
+        shopGridEl.innerHTML = '<div class="empty-grid">No items in this category yet. Play games to earn points and unlock name colors!</div>';
+        return;
+      }
+
+      for (const item of items) {
+        const isOwned = owned.has(item.id);
+        const isEquipped = equipped === item.id;
+        const canAfford = balance >= item.price;
+
+        const card = document.createElement('div');
+        card.className = 'glass-card shop-card' + (isEquipped ? ' equipped' : '');
+
+        const stripBg = item.css;
+        const typeLabel = item.animated ? 'Animated Gradient' : (item.category === 'gradient' ? 'Gradient Color' : 'Solid Color');
+
+        card.innerHTML = `
+          <div class="swatch-box">
+            <div class="swatch-strip" style="background: ${stripBg};"></div>
+            <div class="swatch-username"></div>
+          </div>
+          <div class="card-meta">
+            <div class="card-name"></div>
+            <span class="rarity-pill rarity-${item.rarity}">${item.rarity}</span>
+          </div>
+          <div class="card-type">${typeLabel}</div>
+          <button type="button" class="buy-btn"></button>
+        `;
+
+        const nameEl = card.querySelector('.swatch-username');
+        nameEl.textContent = uname;
+        Shop.applyNameColorToElement(nameEl, item.id);
+        card.querySelector('.card-name').textContent = item.name;
+
+        const btn = card.querySelector('.buy-btn');
+        if (isEquipped) {
+          btn.classList.add('is-equipped');
+          btn.innerHTML = '<i class="fa-solid fa-check"></i> Equipped';
+        } else if (isOwned) {
+          btn.innerHTML = '<i class="fa-solid fa-sparkles"></i> Equip';
+        } else if (canAfford) {
+          btn.classList.add('can-buy');
+          btn.innerHTML = `<i class="fa-solid fa-coins"></i> Buy • ${item.price} pts`;
+        } else {
+          btn.disabled = true;
+          btn.innerHTML = `<i class="fa-solid fa-lock"></i> ${item.price} pts (Need ${item.price - balance})`;
+        }
+
+        card.addEventListener('mouseenter', () => {
+          hoveredColorId = item.id;
+          updatePreview(item.id);
+        });
+        card.addEventListener('mouseleave', () => {
+          hoveredColorId = null;
+          updatePreview(null);
+        });
+
+        btn.onclick = async () => {
+          if (isEquipped) {
+            Shop.setEquippedColorId('');
+            showToast('Reset name color to Default White.');
+            renderAll();
+            await syncShopToFirestore();
+            return;
+          }
+          if (isOwned) {
+            Shop.setEquippedColorId(item.id);
+            showToast(`Equipped ${item.name}!`);
+            renderAll();
+            await syncShopToFirestore();
+            return;
+          }
+          const latestBalance = Shop.getAvailablePoints();
+          if (latestBalance < item.price) {
+            showToast(`You need ${item.price - latestBalance} more points!`);
+            return;
+          }
+          Shop.setSpentPoints(Shop.getSpentPoints() + item.price);
+          Shop.setOwnedColorIds([...Shop.getOwnedColorIds(), item.id]);
+          Shop.setEquippedColorId(item.id);
+          showToast(`Unlocked & equipped ${item.name}!`);
+          renderAll();
+          await syncShopToFirestore();
+        };
+
+        shopGridEl.appendChild(card);
+      }
+    }
+
+    document.querySelectorAll('#filterPills .filter-pill').forEach((pill) => {
+      pill.onclick = () => {
+        document.querySelectorAll('#filterPills .filter-pill').forEach((p) => p.classList.remove('active'));
+        pill.classList.add('active');
+        activeFilter = pill.dataset.filter;
+        renderAll();
+      };
+    });
+
+    document.getElementById('resetColorBtn').onclick = async () => {
+      Shop.setEquippedColorId('');
+      showToast('Name color reset to Default White.');
+      renderAll();
+      await syncShopToFirestore();
+    };
+
+    window.addEventListener('storage', (e) => {
+      if (e.key === Shop.STATS_KEY || e.key === Shop.OWNED_KEY || e.key === Shop.EQUIPPED_KEY || e.key === Shop.SPENT_KEY) {
+        renderAll();
+      }
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      currentUser = user;
+      if (user && user.uid) {
+        loadShopFromFirestore(user.uid);
+      }
+      renderAll();
+    });
+
+    renderAll();
+  </script>
+</body>
+
+</html>

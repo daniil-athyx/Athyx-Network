@@ -376,27 +376,29 @@
     .nav button {
       color: var(--text-muted);
       outline: none;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.05);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      padding: 8px 13px;
+      border: 1px solid transparent;
+      border-radius: 8px;
+      background: transparent;
+      backdrop-filter: none;
+      -webkit-backdrop-filter: none;
+      box-shadow: none;
+      padding: 0;
       cursor: pointer;
       transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
       font-size: 0.95rem;
       display: flex;
       align-items: center;
       justify-content: center;
-      min-width: 36px;
-      height: 36px;
+      width: 34px;
+      min-width: 34px;
+      height: 34px;
     }
 
     .nav button:hover {
-      background: rgba(255, 255, 255, 0.12);
-      border-color: var(--accent);
-      color: var(--text);
-      box-shadow: 0 0 12px var(--accent-dim);
+      background: transparent;
+      border-color: transparent;
+      color: #ffffff;
+      box-shadow: none;
       transform: translateY(-1px);
     }
 

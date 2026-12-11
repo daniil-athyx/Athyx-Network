@@ -741,6 +741,145 @@
       background: rgba(255, 255, 255, 0.1);
       color: #ffffff;
     }
+
+    /* GIF Button, Picker & Message GIFs */
+    .composer-area {
+      position: relative;
+    }
+
+    .gif-toggle-btn {
+      height: 44px;
+      padding: 0 13px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-main, #ffffff);
+      font-family: "Outfit", sans-serif;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.16s ease;
+    }
+
+    .gif-toggle-btn:hover,
+    .gif-toggle-btn.active {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: var(--accent, #ffffff);
+      color: #ffffff;
+      box-shadow: 0 0 14px var(--accent-dim, rgba(255, 255, 255, 0.18));
+    }
+
+    .gif-picker {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 16px;
+      width: min(440px, calc(100% - 32px));
+      max-height: 400px;
+      display: none;
+      flex-direction: column;
+      background: rgba(10, 10, 14, 0.94);
+      backdrop-filter: blur(22px) saturate(180%);
+      -webkit-backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+      overflow: hidden;
+      z-index: 40;
+    }
+
+    .gif-picker.open {
+      display: flex;
+    }
+
+    .gif-picker-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .gif-search-input {
+      flex: 1;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 8px 12px;
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .gif-search-input:focus {
+      border-color: var(--accent, #ffffff);
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .gif-grid {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      min-height: 180px;
+      max-height: 330px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
+    }
+
+    .gif-tile {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+    }
+
+    .gif-tile:hover {
+      transform: scale(1.03);
+      border-color: var(--accent, #ffffff);
+    }
+
+    .gif-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .gif-status {
+      grid-column: 1 / -1;
+      padding: 36px 12px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-muted, #a1a1aa);
+    }
+
+    .msg-gif-wrap {
+      margin-top: 6px;
+    }
+
+    .msg-gif {
+      display: block;
+      max-width: 280px;
+      max-height: 240px;
+      width: auto;
+      height: auto;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+    }
   </style>
 </head>
 
@@ -772,6 +911,17 @@
       </div>
 
       <div class="composer-area">
+        <div class="gif-picker" id="gifPicker" aria-label="GIF Picker">
+          <div class="gif-picker-head">
+            <input type="text" class="gif-search-input" id="gifSearchInput" placeholder="Search GIFs..." autocomplete="off" />
+            <button type="button" class="reply-bar-cancel" id="gifCloseBtn" title="Close GIF picker">
+              <i class="fa-solid fa-xmark"></i>
+            </button>
+          </div>
+          <div class="gif-grid" id="gifGrid">
+            <div class="gif-status">Search for a GIF...</div>
+          </div>
+        </div>
         <div class="status-banner" id="statusBanner"></div>
         <div class="reply-bar" id="replyBar">
           <div class="reply-bar-info">
@@ -785,6 +935,7 @@
           </button>
         </div>
         <form class="composer-form" id="chatForm" autocomplete="off">
+          <button type="button" class="gif-toggle-btn" id="gifToggleBtn" title="Send a GIF">GIF</button>
           <div class="composer-input-wrap">
             <input type="text" class="composer-input" id="chatInput" maxlength="100"
               placeholder="Message Athyx Chat..." autocomplete="off" />
@@ -914,6 +1065,136 @@
     const replyBarAuthor = document.getElementById('replyBarAuthor');
     const replyBarSnippet = document.getElementById('replyBarSnippet');
     const replyBarCancel = document.getElementById('replyBarCancel');
+    const gifToggleBtn = document.getElementById('gifToggleBtn');
+    const gifPicker = document.getElementById('gifPicker');
+    const gifSearchInput = document.getElementById('gifSearchInput');
+    const gifCloseBtn = document.getElementById('gifCloseBtn');
+    const gifGrid = document.getElementById('gifGrid');
+
+    const NYAPI_GIPHY_KEY = 'nyapi_live_3938fe1e2d93e6beb1d71b1b5df61b7b';
+    let gifSearchTimer = null;
+    let gifHasLoadedOnce = false;
+
+    function proxifyUrl(targetUrl) {
+      if (!targetUrl || typeof targetUrl !== 'string') return '';
+      if (targetUrl.startsWith('/scramjet/JS/scramjet/')) return targetUrl;
+      return '/scramjet/JS/scramjet/' + encodeURIComponent(targetUrl);
+    }
+
+    async function searchGifsViaProxy(queryStr) {
+      const q = (queryStr || '').trim() || 'funny';
+      gifGrid.innerHTML = '<div class="gif-status">Searching GIFs via proxy...</div>';
+      const apiUrl = `https://nyapi.soon.it/api/giphy/search?q=${encodeURIComponent(q)}&limit=18&key=${NYAPI_GIPHY_KEY}`;
+      try {
+        const res = await fetch(proxifyUrl(apiUrl), { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const items = Array.isArray(data.results) ? data.results : [];
+        if (items.length === 0) {
+          gifGrid.innerHTML = '<div class="gif-status">No GIFs found. Try another search!</div>';
+          return;
+        }
+        const frag = document.createDocumentFragment();
+        for (const item of items) {
+          const previewSrc = item.preview || item.webp || item.gif;
+          const sendSrc = item.gif || item.webp || item.preview;
+          if (!previewSrc || !sendSrc) continue;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'gif-tile';
+          btn.title = item.title || 'Send GIF';
+          const img = document.createElement('img');
+          img.src = proxifyUrl(previewSrc);
+          img.alt = item.title || 'GIF';
+          img.loading = 'lazy';
+          btn.appendChild(img);
+          btn.onclick = () => sendGifMessage(sendSrc, item.title || 'GIF');
+          frag.appendChild(btn);
+        }
+        gifGrid.replaceChildren(frag);
+      } catch (err) {
+        console.error('[Athyx Chat] GIF search error:', err);
+        gifGrid.innerHTML = '<div class="gif-status">Could not load GIFs through proxy. Try switching WISP server in Settings &rarr; Proxy.</div>';
+      }
+    }
+
+    function setGifPickerOpen(open) {
+      gifPicker.classList.toggle('open', open);
+      gifToggleBtn.classList.toggle('active', open);
+      if (open) {
+        gifSearchInput.focus();
+        if (!gifHasLoadedOnce) {
+          gifHasLoadedOnce = true;
+          searchGifsViaProxy(gifSearchInput.value || 'funny');
+        }
+      }
+    }
+
+    gifToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setGifPickerOpen(!gifPicker.classList.contains('open'));
+    });
+
+    gifCloseBtn.addEventListener('click', () => setGifPickerOpen(false));
+
+    gifSearchInput.addEventListener('input', () => {
+      clearTimeout(gifSearchTimer);
+      gifSearchTimer = setTimeout(() => {
+        searchGifsViaProxy(gifSearchInput.value);
+      }, 380);
+    });
+
+    gifSearchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        clearTimeout(gifSearchTimer);
+        searchGifsViaProxy(gifSearchInput.value);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        setGifPickerOpen(false);
+      }
+    });
+
+    async function sendGifMessage(gifUrl, gifTitle) {
+      setGifPickerOpen(false);
+      let user = await getVerifiedAuthUser(false);
+      if (!user || !user.uid) user = await getVerifiedAuthUser(true);
+      if (!user || !user.uid) {
+        showError('Please log out from Account and log back in once to save your permanent session.');
+        return;
+      }
+      const nickname = getDisplayUsername();
+      const replyPayload = activeReply
+        ? { id: activeReply.id, nickname: activeReply.nickname, text: activeReply.text.slice(0, 100) }
+        : null;
+      const sendNow = async (u) => {
+        await ensureUserProfileDoc(u, nickname);
+        const msgPayload = {
+          text: '',
+          gifUrl,
+          gifTitle: String(gifTitle || 'GIF').slice(0, 80),
+          nickname,
+          userId: u.uid,
+          createdAt: serverTimestamp()
+        };
+        if (replyPayload) msgPayload.replyTo = replyPayload;
+        await addDoc(collection(db, 'messages'), msgPayload);
+      };
+      try {
+        try {
+          await sendNow(user);
+        } catch (firstErr) {
+          const refreshed = await getVerifiedAuthUser(true);
+          if (refreshed && refreshed.uid) await sendNow(refreshed);
+          else throw firstErr;
+        }
+        setActiveReply(null);
+        messagesFeed.scrollTop = messagesFeed.scrollHeight;
+      } catch (err) {
+        console.error('[Athyx Chat] GIF send error:', err);
+        showError('Failed to send GIF. Try again.');
+      }
+    }
 
     const QUICK_EMOJIS = ['👍', '❤️', '😂', '🔥', '💀', '😮', '😢', '👏', '🎉', '💯', '👀', '😡'];
     let activeReply = null;
@@ -942,6 +1223,9 @@
       if (openPickerMsgId && !e.target.closest('.msg-actions')) {
         openPickerMsgId = null;
         document.querySelectorAll('.msg-row.picker-open').forEach(r => r.classList.remove('picker-open'));
+      }
+      if (gifPicker.classList.contains('open') && !e.target.closest('#gifPicker') && !e.target.closest('#gifToggleBtn')) {
+        setGifPickerOpen(false);
       }
     });
 
@@ -1119,7 +1403,20 @@
         }
         meta.appendChild(timeEl);
         content.appendChild(meta);
-        content.appendChild(textEl);
+        if (text) {
+          content.appendChild(textEl);
+        }
+        if (data.gifUrl && typeof data.gifUrl === 'string' && /^https?:\/\//i.test(data.gifUrl)) {
+          const gifWrap = document.createElement('div');
+          gifWrap.className = 'msg-gif-wrap';
+          const gifImg = document.createElement('img');
+          gifImg.className = 'msg-gif';
+          gifImg.src = proxifyUrl(data.gifUrl);
+          gifImg.alt = data.gifTitle || 'GIF';
+          gifImg.loading = 'lazy';
+          gifWrap.appendChild(gifImg);
+          content.appendChild(gifWrap);
+        }
 
         // Emoji reactions pills
         const reactionsMap = (data.reactions && typeof data.reactions === 'object') ? data.reactions : null;
@@ -1170,7 +1467,7 @@
           ev.stopPropagation();
           openPickerMsgId = null;
           row.classList.remove('picker-open');
-          setActiveReply({ id: msgId, nickname: author, text });
+          setActiveReply({ id: msgId, nickname: author, text: text || (data.gifUrl ? `[GIF] ${data.gifTitle || ''}`.trim() : 'Message') });
         };
 
         const picker = document.createElement('div');

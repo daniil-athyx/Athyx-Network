@@ -678,29 +678,6 @@
       transform: translateX(100%);
     }
 
-    #gameLaunchSegmented,
-    #dockPositionSegmented {
-      grid-template-columns: repeat(3, 1fr);
-    }
-
-    #gameLaunchSegmented .segment-highlighter,
-    #dockPositionSegmented .segment-highlighter {
-      width: calc(33.333% - 2.67px);
-    }
-
-    #gameLaunchSegmented[data-mode="blob"] .segment-highlighter,
-    #dockPositionSegmented[data-mode="right"] .segment-highlighter {
-      transform: translateX(200%);
-    }
-
-    #dockPositionSegmented[data-mode="bottom"] .segment-highlighter {
-      transform: translateX(0);
-    }
-
-    #dockPositionSegmented[data-mode="left"] .segment-highlighter {
-      transform: translateX(100%);
-    }
-
     .segmented-control .segment {
       padding: 6px 12px;
       font-size: 13px;
@@ -1190,7 +1167,6 @@
                 <div class="segment-highlighter"></div>
                 <div class="segment" id="seg-srcdoc" onclick="setGameLaunchMode('iframe')">about:srcdoc</div>
                 <div class="segment" id="seg-blank" onclick="setGameLaunchMode('about:blank')">about:blank</div>
-                <div class="segment" id="seg-blob" onclick="setGameLaunchMode('blob')">blob:</div>
               </div>
             </div>
           </div>
@@ -1861,12 +1837,12 @@
     }
 
     function setGameLaunchMode(mode) {
-      localStorage.setItem("athyx_game_launch_mode", mode);
-      document.getElementById("gameLaunchSegmented").setAttribute("data-mode", mode);
-      document.getElementById("seg-srcdoc").classList.toggle("active", mode !== "about:blank" && mode !== "blob");
-      document.getElementById("seg-blank").classList.toggle("active", mode === "about:blank");
-      document.getElementById("seg-blob").classList.toggle("active", mode === "blob");
-      showToast("Game launch mode: " + mode);
+      const normalized = mode === "about:blank" ? "about:blank" : "iframe";
+      localStorage.setItem("athyx_game_launch_mode", normalized);
+      document.getElementById("gameLaunchSegmented").setAttribute("data-mode", normalized);
+      document.getElementById("seg-srcdoc").classList.toggle("active", normalized !== "about:blank");
+      document.getElementById("seg-blank").classList.toggle("active", normalized === "about:blank");
+      showToast("Game launch mode: " + (normalized === "about:blank" ? "about:blank" : "about:srcdoc"));
     }
 
     function toggleFlyingParticles() {
@@ -2262,7 +2238,11 @@
         particlesToggle.setAttribute("aria-checked", flyingParticles.toString());
       }
 
-      // Game Launch Mode state
+      // Game Launch Mode state (migrate legacy "blob" users to about:srcdoc)
+      const storedLaunchMode = localStorage.getItem("athyx_game_launch_mode");
+      if (storedLaunchMode && storedLaunchMode !== "iframe" && storedLaunchMode !== "about:blank") {
+        localStorage.setItem("athyx_game_launch_mode", "iframe");
+      }
       const launchMode = localStorage.getItem("athyx_game_launch_mode") === "about:blank" ? "about:blank" : "iframe";
       const segContainer = document.getElementById("gameLaunchSegmented");
       const segSrcdoc = document.getElementById("seg-srcdoc");

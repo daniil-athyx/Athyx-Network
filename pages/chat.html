@@ -820,7 +820,8 @@
       browserLocalPersistence,
       indexedDBLocalPersistence,
       setPersistence,
-      onAuthStateChanged
+      onAuthStateChanged,
+      signInWithEmailAndPassword
     } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
     import {
       getFirestore,
@@ -851,27 +852,52 @@
       }
     } catch (e) {}
 
-    // Reuse parent window's live Firebase Auth & Firestore instances when available
-    let auth = null;
-    let db = null;
+    // Initialize Chat's own Firebase ESM Auth & Firestore instances (same-realm instances required by modular SDK)
+    const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+    let auth;
     try {
-      if (window.parent && window.parent !== window && window.parent.__ATHYX_AUTH__ && window.parent.__ATHYX_DB__) {
-        auth = window.parent.__ATHYX_AUTH__;
-        db = window.parent.__ATHYX_DB__;
-      }
-    } catch (e) {}
+      auth = initializeAuth(app, {
+        persistence: [browserLocalPersistence, indexedDBLocalPersistence]
+      });
+    } catch (e) {
+      auth = getAuth(app);
+      setPersistence(auth, browserLocalPersistence).catch(() => {});
+    }
+    const db = getFirestore(app);
 
-    if (!auth || !db) {
-      const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+    function readLocalPersistCred() {
       try {
-        auth = initializeAuth(app, {
-          persistence: [browserLocalPersistence, indexedDBLocalPersistence]
-        });
-      } catch (e) {
-        auth = getAuth(app);
-        setPersistence(auth, browserLocalPersistence).catch(() => {});
+        const enc = localStorage.getItem('athyx_persist_cred');
+        if (!enc) return null;
+        const parsed = JSON.parse(decodeURIComponent(escape(atob(enc))));
+        if (parsed && parsed.e && parsed.p) return parsed;
+      } catch (e) {}
+      return null;
+    }
+
+    let chatReauthPromise = null;
+    async function ensureChatAuth(forceReauth = false) {
+      if (!forceReauth && auth.currentUser) {
+        try {
+          await auth.currentUser.getIdToken(false);
+          return auth.currentUser;
+        } catch (_) {}
       }
-      db = getFirestore(app);
+      const cred = readLocalPersistCred();
+      if (!cred) return auth.currentUser || null;
+      if (chatReauthPromise) return await chatReauthPromise;
+      chatReauthPromise = (async () => {
+        try {
+          await setPersistence(auth, browserLocalPersistence).catch(() => {});
+          const res = await signInWithEmailAndPassword(auth, cred.e, cred.p);
+          return res.user || null;
+        } catch (_) {
+          return auth.currentUser || null;
+        } finally {
+          chatReauthPromise = null;
+        }
+      })();
+      return await chatReauthPromise;
     }
 
     const messagesFeed = document.getElementById('messagesFeed');
@@ -920,30 +946,15 @@
     });
 
     async function getVerifiedAuthUser(forceReauth = false) {
-      try {
-        if (window.parent && typeof window.parent.__ATHYX_ENSURE_AUTH__ === 'function') {
-          const ensured = await window.parent.__ATHYX_ENSURE_AUTH__(forceReauth);
-          if (ensured && ensured.uid) {
-            currentAuthUser = ensured;
-            return ensured;
-          }
-        }
-      } catch (e) {}
-
       if (typeof auth.authStateReady === 'function') {
         try { await auth.authStateReady(); } catch (e) {}
       }
-      let user = auth.currentUser || currentAuthUser;
-      if (!user) {
-        try {
-          const pAuth = window.parent && window.parent.__ATHYX_AUTH__;
-          if (pAuth) {
-            if (typeof pAuth.authStateReady === 'function') await pAuth.authStateReady();
-            user = pAuth.currentUser || null;
-          }
-        } catch (e) {}
+      let user = await ensureChatAuth(forceReauth);
+      if (user && user.uid) {
+        currentAuthUser = user;
+        return user;
       }
-      return user;
+      return auth.currentUser || currentAuthUser || null;
     }
 
     async function toggleReaction(msgId, emoji, currentReactors) {

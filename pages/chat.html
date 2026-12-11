@@ -1478,7 +1478,7 @@
     );
 
     setInterval(renderOnlineUsers, 30000);
-    window.addEventListener('pagehide', () => sendPresence(false));
+    // Global presence is managed by the parent shell (js/auth.js) so leaving Chat for a game keeps you Online
     renderOnlineUsers();
   </script>
 </body>

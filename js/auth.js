@@ -22,6 +22,7 @@ import {
   doc, 
   getDoc, 
   setDoc, 
+  updateDoc,
   onSnapshot,
   serverTimestamp 
 } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
@@ -221,6 +222,65 @@ let currentUser = null;
 let explicitLogout = false;
 let unsubUserDoc = null;
 let unsubDeviceBan = null;
+let globalPresenceTimer = null;
+
+async function sendGlobalPresence(online = true) {
+  const saved = readSavedSession();
+  const fbUser = auth.currentUser || currentUser;
+  const username = (fbUser?.displayName || saved?.username || (fbUser?.email ? fbUser.email.split('@')[0] : '') || '').trim();
+  if (!username) return;
+  const uid = fbUser?.uid || saved?.uid || '';
+  const presenceId = uid || getOrCreateDeviceId();
+
+  try {
+    await setDoc(
+      doc(db, 'site_presence', presenceId),
+      {
+        username,
+        uid,
+        online: !!online,
+        lastSeen: serverTimestamp()
+      },
+      { merge: true }
+    );
+  } catch (e) {}
+
+  if (auth.currentUser && auth.currentUser.uid) {
+    try {
+      const userRef = doc(db, 'users', auth.currentUser.uid);
+      const snap = await getDoc(userRef);
+      if (snap.exists()) {
+        const d = snap.data() || {};
+        await updateDoc(userRef, {
+          nickname: d.nickname || username,
+          username: d.username || username,
+          role: d.role || 'member',
+          banned: Boolean(d.banned),
+          online: !!online,
+          lastSeen: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      }
+    } catch (e) {}
+  }
+}
+
+function startGlobalPresenceHeartbeat() {
+  if (globalPresenceTimer) clearInterval(globalPresenceTimer);
+  sendGlobalPresence(true);
+  globalPresenceTimer = setInterval(() => {
+    if (!document.hidden && !explicitLogout) {
+      sendGlobalPresence(true);
+    }
+  }, 45000);
+}
+
+function stopGlobalPresenceHeartbeat() {
+  if (globalPresenceTimer) {
+    clearInterval(globalPresenceTimer);
+    globalPresenceTimer = null;
+  }
+}
 
 function setAdminUIVisible(isAdmin) {
   localStorage.setItem('athyx_is_admin', isAdmin ? 'true' : 'false');
@@ -584,6 +644,7 @@ function unlockGateway(user) {
 
   backupFirebaseAuthToken(user);
   setTimeout(() => backupFirebaseAuthToken(auth.currentUser || user), 400);
+  startGlobalPresenceHeartbeat();
   setFormLoading(false);
 }
 
@@ -627,6 +688,10 @@ function lockGateway() {
 // Sign out
 export async function logOutUser() {
   explicitLogout = true;
+  stopGlobalPresenceHeartbeat();
+  try {
+    await sendGlobalPresence(false);
+  } catch (_) {}
   try {
     clearSavedSession();
     document.documentElement.classList.remove('auth-session-present');
@@ -779,6 +844,16 @@ export function initAuth() {
   } else {
     startAuthListener();
   }
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !explicitLogout && readSavedSession()) {
+      sendGlobalPresence(true);
+    }
+  });
+  window.addEventListener('pagehide', () => {
+    stopGlobalPresenceHeartbeat();
+    sendGlobalPresence(false);
+  });
 }
 
 // Auto-run when DOM is ready

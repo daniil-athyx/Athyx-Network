@@ -851,17 +851,28 @@
       }
     } catch (e) {}
 
-    const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-    let auth;
+    // Reuse parent window's live Firebase Auth & Firestore instances when available
+    let auth = null;
+    let db = null;
     try {
-      auth = initializeAuth(app, {
-        persistence: [browserLocalPersistence, indexedDBLocalPersistence]
-      });
-    } catch (e) {
-      auth = getAuth(app);
-      setPersistence(auth, browserLocalPersistence).catch(() => {});
+      if (window.parent && window.parent !== window && window.parent.__ATHYX_AUTH__ && window.parent.__ATHYX_DB__) {
+        auth = window.parent.__ATHYX_AUTH__;
+        db = window.parent.__ATHYX_DB__;
+      }
+    } catch (e) {}
+
+    if (!auth || !db) {
+      const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+      try {
+        auth = initializeAuth(app, {
+          persistence: [browserLocalPersistence, indexedDBLocalPersistence]
+        });
+      } catch (e) {
+        auth = getAuth(app);
+        setPersistence(auth, browserLocalPersistence).catch(() => {});
+      }
+      db = getFirestore(app);
     }
-    const db = getFirestore(app);
 
     const messagesFeed = document.getElementById('messagesFeed');
     const chatForm = document.getElementById('chatForm');
@@ -908,7 +919,17 @@
       }
     });
 
-    async function getVerifiedAuthUser() {
+    async function getVerifiedAuthUser(forceReauth = false) {
+      try {
+        if (window.parent && typeof window.parent.__ATHYX_ENSURE_AUTH__ === 'function') {
+          const ensured = await window.parent.__ATHYX_ENSURE_AUTH__(forceReauth);
+          if (ensured && ensured.uid) {
+            currentAuthUser = ensured;
+            return ensured;
+          }
+        }
+      } catch (e) {}
+
       if (typeof auth.authStateReady === 'function') {
         try { await auth.authStateReady(); } catch (e) {}
       }
@@ -926,17 +947,29 @@
     }
 
     async function toggleReaction(msgId, emoji, currentReactors) {
-      const user = await getVerifiedAuthUser();
+      let user = await getVerifiedAuthUser(false);
       if (!user || !user.uid) {
-        showError('Your chat session needs a quick sign-in to react.', true);
+        user = await getVerifiedAuthUser(true);
+      }
+      if (!user || !user.uid) {
+        showError('Please log out and log back in once to enable persistent sessions.');
         return;
       }
       const hasReacted = Array.isArray(currentReactors) && currentReactors.includes(user.uid);
+      const op = () => updateDoc(doc(db, 'messages', msgId), {
+        [`reactions.${emoji}`]: hasReacted ? arrayRemove(user.uid) : arrayUnion(user.uid)
+      });
       try {
-        await updateDoc(doc(db, 'messages', msgId), {
-          [`reactions.${emoji}`]: hasReacted ? arrayRemove(user.uid) : arrayUnion(user.uid)
-        });
+        await op();
       } catch (err) {
+        // Retry once after silent re-auth if token had just expired
+        try {
+          const refreshed = await getVerifiedAuthUser(true);
+          if (refreshed && refreshed.uid) {
+            await op();
+            return;
+          }
+        } catch (_) {}
         console.error('[Athyx Chat] Reaction error:', err);
         showError('Could not update reaction.');
       }
@@ -982,30 +1015,11 @@
       return raw.trim().replace(/\s+/g, '_').slice(0, 20) || 'Member';
     }
 
-    function showError(msg, withReauthBtn = false) {
-      statusBanner.replaceChildren();
-      const span = document.createElement('span');
-      span.textContent = msg;
-      statusBanner.appendChild(span);
-      if (withReauthBtn) {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.textContent = 'Reconnect Session';
-        btn.style.cssText = 'margin-left:10px;padding:3px 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.25);background:rgba(255,255,255,0.14);color:#fff;font-size:12px;font-weight:700;cursor:pointer;';
-        btn.onclick = () => {
-          try {
-            if (window.parent && typeof window.parent.__ATHYX_OPEN_REAUTH__ === 'function') {
-              window.parent.__ATHYX_OPEN_REAUTH__('Sign in once to reconnect your Firebase chat session.');
-            }
-          } catch (e) {}
-        };
-        statusBanner.appendChild(btn);
-      }
+    function showError(msg) {
+      statusBanner.textContent = msg;
       statusBanner.classList.add('visible');
       clearTimeout(showError._t);
-      if (!withReauthBtn) {
-        showError._t = setTimeout(() => statusBanner.classList.remove('visible'), 4500);
-      }
+      showError._t = setTimeout(() => statusBanner.classList.remove('visible'), 4500);
     }
 
     function formatTime(ts) {
@@ -1334,10 +1348,13 @@
         return;
       }
 
-      const user = await getVerifiedAuthUser();
+      let user = await getVerifiedAuthUser(false);
+      if (!user || !user.uid) {
+        user = await getVerifiedAuthUser(true);
+      }
 
       if (!user || !user.uid) {
-        showError('Your chat session needs a quick sign-in to stay connected.', true);
+        showError('Please log out from Account and log back in once to save your permanent session.');
         return;
       }
 
@@ -1346,16 +1363,28 @@
         ? { id: activeReply.id, nickname: activeReply.nickname, text: activeReply.text.slice(0, 100) }
         : null;
       sendBtn.disabled = true;
-      try {
-        await ensureUserProfileDoc(user, nickname);
+      const sendNow = async (u) => {
+        await ensureUserProfileDoc(u, nickname);
         const msgPayload = {
           text,
           nickname,
-          userId: user.uid,
+          userId: u.uid,
           createdAt: serverTimestamp()
         };
         if (replyPayload) msgPayload.replyTo = replyPayload;
         await addDoc(collection(db, 'messages'), msgPayload);
+      };
+      try {
+        try {
+          await sendNow(user);
+        } catch (firstErr) {
+          const refreshed = await getVerifiedAuthUser(true);
+          if (refreshed && refreshed.uid) {
+            await sendNow(refreshed);
+          } else {
+            throw firstErr;
+          }
+        }
         chatInput.value = '';
         charCount.textContent = '0/100';
         setActiveReply(null);

@@ -132,11 +132,68 @@ function readSavedSession() {
   return null;
 }
 
+const PERSIST_CRED_KEY = 'athyx_persist_cred';
+
+function savePersistCred(email, password) {
+  try {
+    if (!email || !password) return;
+    const raw = JSON.stringify({ e: email, p: password });
+    localStorage.setItem(PERSIST_CRED_KEY, btoa(unescape(encodeURIComponent(raw))));
+  } catch (e) {}
+}
+
+function readPersistCred() {
+  try {
+    const enc = localStorage.getItem(PERSIST_CRED_KEY);
+    if (!enc) return null;
+    const parsed = JSON.parse(decodeURIComponent(escape(atob(enc))));
+    if (parsed && parsed.e && parsed.p) return parsed;
+  } catch (e) {}
+  return null;
+}
+
+let silentReauthPromise = null;
+async function ensureAuthenticatedSession(forceReauth = false) {
+  if (explicitLogout) return null;
+  if (!forceReauth && auth.currentUser) {
+    try {
+      await auth.currentUser.getIdToken(false);
+      return auth.currentUser;
+    } catch (_) {
+      // Token expired and securetoken refresh failed — fall through to silent re-sign-in
+    }
+  }
+  const cred = readPersistCred();
+  if (!cred) return auth.currentUser || null;
+  if (silentReauthPromise) return await silentReauthPromise;
+  silentReauthPromise = (async () => {
+    try {
+      await setPersistence(auth, browserLocalPersistence).catch(() => {});
+      const userCred = await signInWithEmailAndPassword(auth, cred.e, cred.p);
+      const u = userCred.user;
+      if (u) {
+        backupFirebaseAuthToken(u);
+        const uname = u.displayName || (u.email ? u.email.split('@')[0] : '') || readSavedSession()?.username || 'Member';
+        saveSession(uname, u.uid, u.email || '');
+      }
+      return u || null;
+    } catch (e) {
+      return auth.currentUser || null;
+    } finally {
+      silentReauthPromise = null;
+    }
+  })();
+  return await silentReauthPromise;
+}
+
+window.__ATHYX_ENSURE_AUTH__ = ensureAuthenticatedSession;
+
 function clearSavedSession() {
   try {
     localStorage.removeItem('athyx_user');
     localStorage.removeItem(SESSION_KEY);
     localStorage.removeItem(FB_AUTH_BACKUP_KEY);
+    localStorage.removeItem(PERSIST_CRED_KEY);
   } catch (e) {}
   clearSessionCookie();
 }
@@ -439,6 +496,7 @@ async function handleFormSubmit(e) {
       });
 
       explicitLogout = false;
+      savePersistCred(email, password);
       saveSession(rawUsername, user.uid, user.email || email);
       unlockGateway(user);
       console.log('[Athyx Auth] Successfully created account for:', rawUsername);
@@ -467,6 +525,7 @@ async function handleFormSubmit(e) {
       const user = userCred.user;
       const username = user.displayName || rawUsername;
       explicitLogout = false;
+      savePersistCred(email, password);
       saveSession(username, user.uid, user.email || email);
       unlockGateway(user);
       console.log('[Athyx Auth] Logged in as:', username);
@@ -679,14 +738,12 @@ export function initAuth() {
       }
     });
 
-    // Proactive keep-alive refresh every 30 minutes so long sessions stay authenticated
+    // Proactive silent session renewal every 45 minutes (before 1-hour Firebase token expires)
     setInterval(() => {
-      try {
-        if (auth.currentUser) {
-          auth.currentUser.getIdToken(false).then(() => backupFirebaseAuthToken(auth.currentUser)).catch(() => {});
-        }
-      } catch (_) {}
-    }, 30 * 60 * 1000);
+      if (!explicitLogout) {
+        ensureAuthenticatedSession(true).catch(() => {});
+      }
+    }, 45 * 60 * 1000);
 
     onAuthStateChanged(auth, (user) => {
       if (user) {
@@ -695,7 +752,6 @@ export function initAuth() {
         unlockGateway(user);
         watchUserRoleAndBan(user);
       } else {
-        setAdminUIVisible(false);
         const saved = readSavedSession();
         if (!explicitLogout && saved) {
           console.log('[Athyx Auth] Preserving saved session across reload:', saved.username);
@@ -707,7 +763,10 @@ export function initAuth() {
           if (saved.username && saved.username.toLowerCase() === 'athyx') {
             setAdminUIVisible(true);
           }
+          // Silently re-authenticate in background so Firebase Auth never drops
+          ensureAuthenticatedSession(true).catch(() => {});
         } else {
+          setAdminUIVisible(false);
           console.log('[Athyx Auth] No active session. Gateway locked.');
           lockGateway();
         }

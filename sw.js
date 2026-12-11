@@ -74,7 +74,7 @@ self.addEventListener('activate', (event) => {
         caches.keys().then(cacheNames => {
             return Promise.all(
                 cacheNames
-                    .filter(cacheName => cacheName !== 'athyx-sw-config-v1')
+                    .filter(cacheName => cacheName !== 'athyx-sw-config-v1' && cacheName !== 'athyx-gif-cache-v1')
                     .map(cacheName => caches.delete(cacheName))
             );
         }).then(() => self.clients.claim())

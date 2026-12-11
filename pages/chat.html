@@ -836,6 +836,15 @@
       scrollbar-color: rgba(255, 255, 255, 0.16) transparent;
     }
 
+    @keyframes gifShimmer {
+      0% { background-position: -220% 0; }
+      100% { background-position: 220% 0; }
+    }
+
+    @keyframes gifSpin {
+      to { transform: rotate(360deg); }
+    }
+
     .gif-tile {
       position: relative;
       width: 100%;
@@ -849,6 +858,25 @@
       transition: transform 0.14s ease, border-color 0.14s ease;
     }
 
+    .gif-tile.loading {
+      background: linear-gradient(110deg, rgba(255, 255, 255, 0.04) 25%, rgba(255, 255, 255, 0.11) 50%, rgba(255, 255, 255, 0.04) 75%);
+      background-size: 220% 100%;
+      animation: gifShimmer 1.35s ease-in-out infinite;
+    }
+
+    .gif-tile.loading::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      border-top-color: rgba(255, 255, 255, 0.8);
+      animation: gifSpin 0.75s linear infinite;
+    }
+
     .gif-tile:hover {
       transform: scale(1.03);
       border-color: var(--accent, #ffffff);
@@ -859,6 +887,12 @@
       height: 100%;
       object-fit: cover;
       display: block;
+      opacity: 1;
+      transition: opacity 0.2s ease;
+    }
+
+    .gif-tile.loading img {
+      opacity: 0;
     }
 
     .gif-status {
@@ -871,6 +905,32 @@
 
     .msg-gif-wrap {
       margin-top: 6px;
+      position: relative;
+      display: inline-block;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .msg-gif-wrap.loading {
+      width: 240px;
+      height: 165px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: linear-gradient(110deg, rgba(255, 255, 255, 0.04) 25%, rgba(255, 255, 255, 0.11) 50%, rgba(255, 255, 255, 0.04) 75%);
+      background-size: 220% 100%;
+      animation: gifShimmer 1.35s ease-in-out infinite;
+    }
+
+    .msg-gif-wrap.loading::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      margin: auto;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.18);
+      border-top-color: rgba(255, 255, 255, 0.85);
+      animation: gifSpin 0.75s linear infinite;
     }
 
     .msg-gif {
@@ -882,6 +942,15 @@
       border-radius: 12px;
       border: 1px solid rgba(255, 255, 255, 0.12);
       background: rgba(255, 255, 255, 0.04);
+      opacity: 1;
+      transition: opacity 0.2s ease;
+    }
+
+    .msg-gif-wrap.loading .msg-gif {
+      opacity: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
     }
   </style>
 </head>
@@ -1109,13 +1178,48 @@
       return swReadyWaitPromise;
     }
 
-    // Concurrency-limited proxy GIF loader + in-memory Blob URL cache
-    // Prevents blasting 18+ simultaneous WISP streams into Epoxy WASM (which causes "index out of bounds")
+    // Concurrency-limited proxy GIF loader + persistent Cache Storage + in-memory Blob URL cache
+    // Prevents blasting 18+ simultaneous WISP streams into Epoxy WASM and makes repeat loads instant
+    const GIF_DISK_CACHE_NAME = 'athyx-gif-cache-v1';
     const gifBlobCache = new Map();
     const gifInflight = new Map();
     const gifLoadQueue = [];
     let activeGifLoads = 0;
-    const MAX_CONCURRENT_GIF_LOADS = 3;
+    const MAX_CONCURRENT_GIF_LOADS = 4;
+
+    async function readGifFromDiskCache(rawUrl) {
+      if (typeof caches === 'undefined') return null;
+      try {
+        const cache = await caches.open(GIF_DISK_CACHE_NAME);
+        const match = await cache.match(proxifyUrl(rawUrl));
+        if (!match) return null;
+        const blob = await match.blob();
+        if (!blob || blob.size === 0 || (blob.type && blob.type.includes('text/html'))) return null;
+        const objUrl = URL.createObjectURL(blob);
+        gifBlobCache.set(rawUrl, objUrl);
+        return objUrl;
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function saveGifToDiskCache(rawUrl, blob) {
+      if (typeof caches === 'undefined' || !blob || blob.size === 0) return;
+      try {
+        const cache = await caches.open(GIF_DISK_CACHE_NAME);
+        const keys = await cache.keys();
+        if (keys.length >= 80) {
+          await cache.delete(keys[0]).catch(() => {});
+        }
+        await cache.put(
+          proxifyUrl(rawUrl),
+          new Response(blob, {
+            status: 200,
+            headers: { 'content-type': blob.type || 'image/gif' }
+          })
+        );
+      } catch (_) {}
+    }
 
     function fetchWithTimeout(url, opts = {}, timeoutMs = 16000) {
       const ctrl = new AbortController();
@@ -1129,6 +1233,11 @@
         const job = gifLoadQueue.shift();
         activeGifLoads++;
         (async () => {
+          const cachedUrl = await readGifFromDiskCache(job.url);
+          if (cachedUrl) {
+            job.resolve(cachedUrl);
+            return;
+          }
           await ensureProxySwReady();
           let lastErr = null;
           const backoffs = [400, 800, 1200, 1800, 2200];
@@ -1142,6 +1251,7 @@
               }
               const objUrl = URL.createObjectURL(blob);
               gifBlobCache.set(job.url, objUrl);
+              saveGifToDiskCache(job.url, blob);
               job.resolve(objUrl);
               return;
             } catch (err) {
@@ -1170,18 +1280,32 @@
       return p;
     }
 
-    function attachProxiedGif(imgEl, primaryUrl, fallbackUrl = '') {
+    function attachProxiedGif(imgEl, primaryUrl, fallbackUrl = '', wrapEl = null) {
+      const container = wrapEl || imgEl.parentElement;
+      const markLoaded = () => {
+        if (container) container.classList.remove('loading');
+      };
       if (gifBlobCache.has(primaryUrl)) {
         imgEl.src = gifBlobCache.get(primaryUrl);
+        markLoaded();
         return;
       }
+      if (container) container.classList.add('loading');
+      const applySrc = (objUrl) => {
+        imgEl.onload = markLoaded;
+        imgEl.onerror = markLoaded;
+        imgEl.src = objUrl;
+        if (imgEl.complete && imgEl.naturalWidth > 0) markLoaded();
+      };
       loadProxiedGifBlob(primaryUrl)
-        .then(objUrl => { imgEl.src = objUrl; })
+        .then(applySrc)
         .catch(() => {
           if (fallbackUrl && fallbackUrl !== primaryUrl) {
             loadProxiedGifBlob(fallbackUrl)
-              .then(objUrl => { imgEl.src = objUrl; })
-              .catch(() => {});
+              .then(applySrc)
+              .catch(markLoaded);
+          } else {
+            markLoaded();
           }
         });
     }
@@ -1226,8 +1350,8 @@
           btn.title = item.title || 'Send GIF';
           const img = document.createElement('img');
           img.alt = item.title || 'GIF';
-          attachProxiedGif(img, previewSrc, item.gif || '');
           btn.appendChild(img);
+          attachProxiedGif(img, previewSrc, item.gif || '', btn);
           btn.onclick = () => sendGifMessage(sendSrc, item.title || 'GIF');
           frag.appendChild(btn);
         }
@@ -1533,8 +1657,8 @@
           const gifImg = document.createElement('img');
           gifImg.className = 'msg-gif';
           gifImg.alt = data.gifTitle || 'GIF';
-          attachProxiedGif(gifImg, data.gifUrl);
           gifWrap.appendChild(gifImg);
+          attachProxiedGif(gifImg, data.gifUrl, '', gifWrap);
           content.appendChild(gifWrap);
         }
 

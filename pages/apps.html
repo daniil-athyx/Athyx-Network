@@ -569,6 +569,19 @@
         if (!response.ok) throw new Error("Status " + response.status);
         let html = await response.text();
 
+        // If the app is a Scramjet proxy wrapper (/scramjet/index.html#https://...),
+        // open the target URL directly in the parent Athyx proxy tab instead of nesting a second proxy chrome.
+        const scramHashMatch = html.match(/\/scramjet\/index\.html#(https?:\/\/[^"'`<\s]+)/i);
+        if (scramHashMatch && scramHashMatch[1]) {
+          const targetUrl = scramHashMatch[1];
+          if (window.parent && window.parent !== window) {
+            window.parent.postMessage({ type: "navigate", url: targetUrl }, "*");
+          } else {
+            window.location.href = targetUrl;
+          }
+          return;
+        }
+
         // Rewrite any hardcoded firebaseapp links to the current origin
         html = html.replace(/https:\/\/athyx-network\.firebaseapp\.com/gi, window.location.origin);
         html = html.replace(/https:\/\/athyx-network\.web\.app/gi, window.location.origin);

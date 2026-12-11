@@ -1084,6 +1084,31 @@
       return '/scramjet/JS/scramjet/' + encodeURIComponent(targetUrl);
     }
 
+    let swReadyWaitPromise = null;
+    function ensureProxySwReady() {
+      if (!('serviceWorker' in navigator)) return Promise.resolve();
+      if (navigator.serviceWorker.controller) return Promise.resolve();
+      if (swReadyWaitPromise) return swReadyWaitPromise;
+      swReadyWaitPromise = new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          navigator.serviceWorker.removeEventListener('controllerchange', finish);
+          resolve();
+        };
+        const timer = setTimeout(finish, 4000);
+        navigator.serviceWorker.addEventListener('controllerchange', finish);
+        navigator.serviceWorker.ready.then(() => {
+          if (navigator.serviceWorker.controller) finish();
+        }).catch(() => {});
+      }).finally(() => {
+        swReadyWaitPromise = null;
+      });
+      return swReadyWaitPromise;
+    }
+
     // Concurrency-limited proxy GIF loader + in-memory Blob URL cache
     // Prevents blasting 18+ simultaneous WISP streams into Epoxy WASM (which causes "index out of bounds")
     const gifBlobCache = new Map();
@@ -1097,10 +1122,12 @@
         const job = gifLoadQueue.shift();
         activeGifLoads++;
         (async () => {
+          await ensureProxySwReady();
           let lastErr = null;
-          for (let attempt = 0; attempt < 3; attempt++) {
+          const backoffs = [400, 800, 1200, 1800, 2200];
+          for (let attempt = 0; attempt < 5; attempt++) {
             try {
-              const res = await fetch(proxifyUrl(job.url), { cache: 'force-cache' });
+              const res = await fetch(proxifyUrl(job.url), { cache: attempt === 0 ? 'force-cache' : 'no-store' });
               if (!res.ok) throw new Error('HTTP ' + res.status);
               const blob = await res.blob();
               if (!blob || blob.size === 0 || (blob.type && blob.type.includes('text/html'))) {
@@ -1112,7 +1139,7 @@
               return;
             } catch (err) {
               lastErr = err;
-              await new Promise(r => setTimeout(r, 250 * (attempt + 1)));
+              await new Promise(r => setTimeout(r, backoffs[attempt] || 1500));
             }
           }
           job.reject(lastErr || new Error('Failed to load GIF'));
@@ -1159,9 +1186,23 @@
       gifLoadQueue.length = 0;
       const apiUrl = `https://nyapi.soon.it/api/giphy/search?q=${encodeURIComponent(q)}&limit=12&key=${NYAPI_GIPHY_KEY}`;
       try {
-        const res = await fetch(proxifyUrl(apiUrl), { cache: 'no-store' });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
+        await ensureProxySwReady();
+        let data = null;
+        let lastErr = null;
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            const res = await fetch(proxifyUrl(apiUrl), { cache: 'no-store' });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            const ct = (res.headers.get('content-type') || '').toLowerCase();
+            if (ct.includes('text/html')) throw new Error('Proxy returned HTML');
+            data = await res.json();
+            break;
+          } catch (err) {
+            lastErr = err;
+            await new Promise(r => setTimeout(r, 700 * (attempt + 1)));
+          }
+        }
+        if (!data) throw lastErr || new Error('Failed to search GIFs');
         const items = Array.isArray(data.results) ? data.results : [];
         if (items.length === 0) {
           gifGrid.innerHTML = '<div class="gif-status">No GIFs found. Try another search!</div>';
@@ -1185,6 +1226,7 @@
         }
         gifGrid.replaceChildren(frag);
       } catch (err) {
+        gifHasLoadedOnce = false;
         console.error('[Athyx Chat] GIF search error:', err);
         gifGrid.innerHTML = '<div class="gif-status">Could not load GIFs through proxy. Try switching WISP server in Settings &rarr; Proxy.</div>';
       }

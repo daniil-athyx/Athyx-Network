@@ -75,14 +75,40 @@
     .controls-section {
       display: flex;
       align-items: center;
+      gap: 10px;
       width: 100%;
-      max-width: 600px;
+      max-width: 720px;
       justify-content: center;
       background: none !important;
       border: none !important;
       padding: 0 !important;
       margin: 0 !important;
       box-shadow: none !important;
+    }
+
+    .game-count-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 42px;
+      padding: 0 16px;
+      border-radius: 20px;
+      background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+      user-select: none;
+    }
+
+    .game-count-pill i {
+      color: var(--accent);
+      font-size: 13px;
     }
 
     .search-wrapper {
@@ -421,6 +447,10 @@
         <input type="text" id="searchBox" placeholder="Search games..." autocomplete="off" spellcheck="false">
         <button class="clear-search-btn" id="clearSearchBtn" title="Clear search"><i
             class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="game-count-pill" title="Total games available">
+        <i class="fa-solid fa-gamepad"></i>
+        <span id="gameCountPill">Loading...</span>
       </div>
     </div>
   </header>

@@ -113,7 +113,7 @@ service cloud.firestore {
           && (!request.resource.data.keys().hasAny(['updatedAt']) || request.resource.data.updatedAt is timestamp))
         || (isAdmin()
           && (isOwner() || (userId != 'SbXzhNolCBZialALVmI8fLxG50E3' && request.resource.data.role == resource.data.role))
-          && (!request.resource.data.keys().hasAny(['role']) || request.resource.data.role in ['member', 'moderator', 'admin'])
+          && (!request.resource.data.keys().hasAny(['role']) || request.resource.data.role in ['member', 'moderator', 'admin', 'owner'])
           && (!request.resource.data.keys().hasAny(['banned']) || request.resource.data.banned is bool)
           && (!request.resource.data.keys().hasAny(['online']) || request.resource.data.online is bool)
           && (!request.resource.data.keys().hasAny(['lastSeen']) || request.resource.data.lastSeen is timestamp)

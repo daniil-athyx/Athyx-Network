@@ -603,13 +603,21 @@
       const user = readUserSession();
       const username = user.username || "Guest";
       const uid = user.uid || "";
-      const isAdmin = username.toLowerCase() === "athyx" || user.role === "admin" || localStorage.getItem("athyx_is_admin") === "true";
+      const isOwner = username.toLowerCase() === "athyx" || uid === "SbXzhNolCBZialALVmI8fLxG50E3" || user.role === "owner";
+      const isAdmin = isOwner || user.role === "admin" || localStorage.getItem("athyx_is_admin") === "true";
 
       document.getElementById("profileUsername").textContent = username;
       document.getElementById("profileAvatar").textContent = username.charAt(0).toUpperCase() || "?";
 
       const badge = document.getElementById("profileRoleBadge");
-      if (isAdmin) {
+      if (isOwner) {
+        badge.className = "role-badge owner";
+        badge.textContent = "Owner";
+        badge.style.background = "rgba(250, 204, 21, 0.16)";
+        badge.style.borderColor = "rgba(250, 204, 21, 0.48)";
+        badge.style.color = "#facc15";
+        document.getElementById("openAdminBtn").style.display = "inline-flex";
+      } else if (isAdmin) {
         badge.className = "role-badge admin";
         badge.innerHTML = '<i class="fa-solid fa-shield-halved"></i> Admin';
         document.getElementById("openAdminBtn").style.display = "inline-flex";

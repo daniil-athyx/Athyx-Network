@@ -2410,6 +2410,11 @@
     document.getElementById("back-btn").onclick = () => {
       const activeTab = getActiveTab();
       try {
+        if (activeTab && activeTab.isGameActive && activeTab.frame && activeTab.frame.contentWindow) {
+          activeTab.lastClosedGameTitle = activeTab.activeGameTitle || "";
+          activeTab.frame.contentWindow.postMessage({ action: "athyx_close_game" }, "*");
+          return;
+        }
         if (activeTab && activeTab.scramFrame && typeof activeTab.scramFrame.back === 'function') {
           activeTab.scramFrame.back();
         } else if (activeTab && activeTab.frame.contentWindow) {
@@ -2421,6 +2426,12 @@
     document.getElementById("fwd-btn").onclick = () => {
       const activeTab = getActiveTab();
       try {
+        if (activeTab && !activeTab.isGameActive && activeTab.lastClosedGameTitle && activeTab.frame && activeTab.frame.contentWindow) {
+          const titleToReopen = activeTab.lastClosedGameTitle;
+          activeTab.lastClosedGameTitle = "";
+          activeTab.frame.contentWindow.postMessage({ action: "athyx_reopen_game", title: titleToReopen }, "*");
+          return;
+        }
         if (activeTab && activeTab.scramFrame && typeof activeTab.scramFrame.forward === 'function') {
           activeTab.scramFrame.forward();
         } else if (activeTab && activeTab.frame.contentWindow) {
@@ -2432,6 +2443,12 @@
     document.getElementById("reload-btn").onclick = () => {
       const activeTab = getActiveTab();
       if (activeTab) {
+        if (activeTab.isGameActive && activeTab.frame && activeTab.frame.contentWindow) {
+          try {
+            activeTab.frame.contentWindow.postMessage({ action: "athyx_reload_game" }, "*");
+            return;
+          } catch (e) { }
+        }
         if (!isAthyxBuiltInTab(activeTab.url) && activeTab.scramFrame && typeof activeTab.scramFrame.reload === 'function') {
           activeTab.scramFrame.reload();
         } else {

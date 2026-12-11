@@ -721,6 +721,18 @@
       renderApps();
     }
 
+    window.addEventListener("message", (event) => {
+      if (!event.data || !event.data.action) return;
+      if (event.data.action === "athyx_reload_game") {
+        reloadActiveApp();
+      } else if (event.data.action === "athyx_close_game") {
+        closeActiveApp();
+      } else if (event.data.action === "athyx_reopen_game" && event.data.title) {
+        const target = allApps.find(a => a.name === event.data.title);
+        if (target) launchApp(target);
+      }
+    });
+
     initApps();
   </script>
 

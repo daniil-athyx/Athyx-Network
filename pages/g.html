@@ -1616,6 +1616,18 @@ iframe {
       }
     });
 
+    window.addEventListener("message", (event) => {
+      if (!event.data || !event.data.action) return;
+      if (event.data.action === "athyx_reload_game") {
+        reloadActiveGame();
+      } else if (event.data.action === "athyx_close_game") {
+        closeActiveGame();
+      } else if (event.data.action === "athyx_reopen_game" && event.data.title) {
+        const target = allGames.find(g => g.name === event.data.title);
+        if (target) launchGame(target);
+      }
+    });
+
 
     fetchGameLibrary();
   </script>

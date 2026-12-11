@@ -112,6 +112,106 @@ const INTERNAL_EXACT = new Set([
     '/scramjet/sw.js'
 ]);
 
+const ADULT_BLOCKED_DOMAINS = new Set([
+    'pornhub.com', 'pornhubpremium.com', 'xvideos.com', 'xvideos2.com', 'xvideos3.com',
+    'xnxx.com', 'xnxx2.com', 'xnxx3.com', 'xhamster.com', 'xhamster2.com', 'xhamster3.com',
+    'xhamster42.desi', 'redtube.com', 'youporn.com', 'tube8.com', 'spankbang.com',
+    'eporner.com', 'hqporner.com', 'beeg.com', 'tnaflix.com', 'txxx.com', 'drtuber.com',
+    'sunporno.com', 'porntrex.com', 'pornone.com', 'pornhat.com', 'porn300.com',
+    'pornhd.com', 'porndig.com', 'pornzog.com', 'pornktube.com', 'daftsex.com',
+    'youjizz.com', 'jizzbunker.com', 'motherless.com', 'heavy-r.com', 'efukt.com',
+    'erome.com', 'redgifs.com', 'scrolller.com', 'brazzers.com', 'bangbros.com',
+    'naughtyamerica.com', 'realitykings.com', 'mofos.com', 'vixen.com', 'blacked.com',
+    'tushy.com', 'deeper.com', 'teamskeet.com', 'evilangel.com', 'kink.com',
+    'chaturbate.com', 'stripchat.com', 'bongacams.com', 'livejasmin.com', 'myfreecams.com',
+    'cam4.com', 'camsoda.com', 'flirt4free.com', 'imlive.com', 'streamate.com',
+    'onlyfans.com', 'fansly.com', 'manyvids.com', 'clips4sale.com', 'iwantclips.com',
+    'loyalfans.com', 'justfor.fans', 'fapello.com', 'coomer.su', 'coomer.party',
+    'kemono.su', 'kemono.party', 'simpcity.su', 'rule34.xxx', 'rule34.paheal.net',
+    'rule34video.com', 'e621.net', 'gelbooru.com', 'danbooru.donmai.us', 'nhentai.net',
+    'nhentai.to', 'hentaihaven.xxx', 'hentaihaven.red', 'hanime.tv', 'hentaigasm.com',
+    'hentaifoundry.com', 'fakku.net', 'tsumino.com', 'hitomi.la', 'e-hentai.org',
+    'exhentai.org', 'multporn.net', 'luscious.net', '8muses.com', 'literotica.com',
+    'nifty.org', 'f95zone.to', 'nutaku.net', 'stripchatgirls.com', 'xclub.com',
+    'javhd.com', 'javguru.com', 'jav.guru', 'missav.com', 'missav.ws', 'jable.tv',
+    'supjav.com', 'avgle.com', 'thisvid.com', 'boyfriendtv.com', 'gaymaletube.com',
+    'porndude.com', 'theporndude.com', 'ixxx.com', 'fuq.com', 'gotporn.com',
+    'ok.xxx', 'hclips.com', 'vjav.com', 'upornia.com', 'hdzog.com', 'voyeurhit.com',
+    'thumbzilla.com', 'extremetube.com', 'keezmovies.com', 'mofosex.com', 'slutload.com',
+    'nuvid.com', '4tube.com', 'fapvid.com', 'sexvid.xxx', 'sxyprn.com', 'yespornplease.com'
+]);
+
+const ADULT_BLOCKED_TLDS = ['.xxx', '.porn', '.adult', '.sex'];
+
+const ADULT_HOST_REGEX = /(?:^|[.-])(porn|porno|pornhub|xvideos|xnxx|xhamster|redtube|youporn|spankbang|eporner|hqporner|hentai|nhentai|hanime|rule34|chaturbate|stripchat|bongacams|myfreecams|camsoda|livejasmin|onlyfans|fansly|brazzers|bangbros|fapello|erome|redgifs|youjizz|tube8|tnaflix|sxyprn|missav|javhd|sexvid|xxx)(?:$|[.-])/i;
+
+function isAdultBlockedUrl(targetUrlStr) {
+    try {
+        const u = new URL(targetUrlStr);
+        const host = u.hostname.toLowerCase().replace(/^www\./, '');
+        if (!host) return false;
+
+        for (let i = 0; i < ADULT_BLOCKED_TLDS.length; i++) {
+            if (host.endsWith(ADULT_BLOCKED_TLDS[i])) return true;
+        }
+
+        // Exact match or subdomain match (e.g. m.pornhub.com -> pornhub.com)
+        const parts = host.split('.');
+        for (let i = 0; i < parts.length - 1; i++) {
+            const candidate = parts.slice(i).join('.');
+            if (ADULT_BLOCKED_DOMAINS.has(candidate)) return true;
+        }
+
+        if (ADULT_HOST_REGEX.test(host)) return true;
+    } catch (_) { }
+    return false;
+}
+
+function buildBlockedResponse(targetUrlStr, isNavigation) {
+    if (!isNavigation) {
+        return new Response('', {
+            status: 403,
+            statusText: 'Forbidden',
+            headers: withIframeSafeHeaders({ 'content-type': 'text/plain; charset=utf-8' })
+        });
+    }
+    let hostLabel = 'This site';
+    try { hostLabel = new URL(targetUrlStr).hostname; } catch (_) { }
+    const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Site Blocked — Athyx Network</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{min-height:100vh;background:#000;background-image:radial-gradient(rgba(255,255,255,.08) 1.25px,transparent 1.25px);background-size:24px 24px;color:#fff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px}
+  .card{max-width:440px;width:100%;background:rgba(12,12,16,.88);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:32px 28px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.75)}
+  .icon{width:54px;height:54px;margin:0 auto 16px;border-radius:14px;background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.3);display:flex;align-items:center;justify-content:center;color:#f87171;font-size:24px}
+  h1{font-size:22px;font-weight:700;margin-bottom:8px;letter-spacing:-.02em}
+  p{font-size:14px;color:#a1a1aa;line-height:1.55;margin-bottom:22px}
+  .host{color:#e4e4e7;font-family:ui-monospace,monospace;font-size:12.5px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);padding:4px 10px;border-radius:8px;display:inline-block;margin-bottom:18px}
+  button{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:10px;padding:10px 20px;font-size:13.5px;font-weight:600;cursor:pointer;transition:all .18s ease}
+  button:hover{background:rgba(255,255,255,.18)}
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="icon">&#9940;</div>
+    <h1>Site Blocked</h1>
+    <div class="host">${hostLabel.replace(/[<>&"']/g, '')}</div>
+    <p>Adult and NSFW websites are blocked on Athyx Network.</p>
+    <button onclick="history.length>1?history.back():window.top.postMessage({action:'navigate',tab:'home'},'*')">Go Back</button>
+  </div>
+</body>
+</html>`;
+    return new Response(html, {
+        status: 403,
+        statusText: 'Forbidden',
+        headers: withIframeSafeHeaders({ 'content-type': 'text/html; charset=utf-8' })
+    });
+}
+
 function isInternalSiteAsset(pathname) {
     if (INTERNAL_EXACT.has(pathname)) return true;
     for (let i = 0; i < INTERNAL_PREFIXES.length; i++) {
@@ -250,6 +350,10 @@ self.addEventListener("fetch", (event) => {
                             }
                             return Response.redirect(`${prefix}${encodeURIComponent(inner)}`, 302);
                         }
+                        if (isAdultBlockedUrl(inner)) {
+                            const isNav = event.request.mode === 'navigate' || event.request.destination === 'document' || event.request.destination === 'iframe';
+                            return buildBlockedResponse(inner, isNav);
+                        }
                     } catch (e) { }
                 }
                 try {
@@ -257,7 +361,7 @@ self.addEventListener("fetch", (event) => {
                 } catch (err) {
                     console.error('[Scramjet SW] Proxy request failed:', err);
                     if (!requestFallbackEnabled) {
-                        const errHtml = '<!doctype html><html><body style="margin:0;background:#09090b;color:#e4e4e7;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center;padding:24px;"><div><h2 style="margin:0 0 8px;color:#fff;">Proxy Connection Failed</h2><p style="margin:0;color:#a1a1aa;font-size:14px;">The current WISP server may be blocked on this network. Open the gear icon (Proxy Settings) to try another server, or reload.</p></div></body></html>';
+                        const errHtml = '<!doctype html><html><body style="margin:0;background:#09090b;color:#e4e4e7;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center;padding:24px;"><div><h2 style="margin:0 0 8px;color:#fff;">Proxy Connection Failed</h2><p style="margin:0;color:#a1a1aa;font-size:14px;">The current WISP server may be blocked on this network. Open Settings &rarr; Proxy to try another server, or reload.</p></div></body></html>';
                         return new Response(errHtml, {
                             status: 502,
                             statusText: 'Bad Gateway',

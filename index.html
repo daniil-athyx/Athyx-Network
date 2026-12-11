@@ -1749,12 +1749,6 @@
         title: 'AI Assistant',
         icon: 'fa-robot'
       },
-      'ath://music': {
-        key: 'music',
-        src: 'pages/music.html',
-        title: 'Music',
-        icon: 'fa-music'
-      },
       'ath://chat': {
         key: 'chat',
         src: 'pages/chat.html',
@@ -1888,7 +1882,6 @@
       document.querySelectorAll(".dock-item").forEach(btn => {
         btn.classList.toggle("active", btn.getAttribute("data-tab") === activeKey);
       });
-      document.body.classList.toggle("route-music", activeKey === "music");
     }
 
     function isAthyxBuiltInTab(url) {

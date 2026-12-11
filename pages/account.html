@@ -46,12 +46,12 @@
     }
 
     .glass-card {
-      background: rgba(10, 10, 14, 0.72);
-      backdrop-filter: blur(22px) saturate(180%);
-      -webkit-backdrop-filter: blur(22px) saturate(180%);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 20px;
-      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.6);
+      background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.45);
     }
 
     /* Profile Header */
@@ -510,10 +510,6 @@
           <h2 class="ranking-title"><i class="fa-solid fa-ranking-star"></i> Games Ranked by Play Time</h2>
           <p class="ranking-sub">Your most-played games automatically tracked while you play.</p>
         </div>
-        <button type="button" class="action-btn" id="clearStatsBtn" style="padding: 8px 13px; font-size: 12.5px;">
-          <i class="fa-solid fa-rotate-left"></i>
-          <span>Reset Stats</span>
-        </button>
       </div>
 
       <div class="ranking-list" id="rankingList"></div>
@@ -524,13 +520,44 @@
     const STATS_KEY = "athyx_game_stats";
 
     function readUserSession() {
+      // 1. Live Firebase Auth user from parent window
       try {
-        const raw = localStorage.getItem("athyx_user");
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === "object") return parsed;
+        const fbUser = window.parent && window.parent.__ATHYX_AUTH__ && window.parent.__ATHYX_AUTH__.currentUser;
+        if (fbUser && fbUser.uid) {
+          const uname = fbUser.displayName || (fbUser.email ? fbUser.email.split("@")[0] : "") || localStorage.getItem("athyx_user") || "Member";
+          return { username: uname, uid: fbUser.uid, email: fbUser.email || "" };
         }
       } catch (_) { }
+
+      // 2. Structured athyx_auth_session JSON (written by js/auth.js saveSession)
+      try {
+        const raw = localStorage.getItem("athyx_auth_session");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.username) return parsed;
+        }
+      } catch (_) { }
+
+      // 3. Plain-string athyx_user (written by js/auth.js)
+      try {
+        const legacy = localStorage.getItem("athyx_user");
+        if (legacy) {
+          if (legacy.trim().startsWith("{")) {
+            const parsed = JSON.parse(legacy);
+            if (parsed && parsed.username) return parsed;
+          }
+          return { username: legacy.trim(), uid: "", email: "" };
+        }
+      } catch (_) { }
+
+      // 4. Cookie fallback
+      try {
+        const m = document.cookie.match(/(?:^|; )athyx_session=([^;]*)/);
+        if (m && m[1]) {
+          return { username: decodeURIComponent(m[1]), uid: "", email: "" };
+        }
+      } catch (_) { }
+
       return { username: "Guest", uid: "", email: "" };
     }
 
@@ -685,20 +712,15 @@
       } catch (_) { }
     };
 
-    document.getElementById("clearStatsBtn").onclick = () => {
-      if (confirm("Reset all your local game play-time stats?")) {
-        localStorage.removeItem(STATS_KEY);
-        renderStats();
-      }
-    };
-
     window.addEventListener("storage", (e) => {
       if (e.key === STATS_KEY) renderStats();
-      if (e.key === "athyx_user" || e.key === "athyx_is_admin") renderProfile();
+      if (e.key === "athyx_user" || e.key === "athyx_auth_session" || e.key === "athyx_is_admin") renderProfile();
     });
 
     renderProfile();
     renderStats();
+    // Re-check once Firebase finishes hydrating in parent window
+    setTimeout(renderProfile, 800);
   </script>
   <script src="../js/particle.js"></script>
 </body>

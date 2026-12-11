@@ -14,6 +14,7 @@ import {
   signInWithEmailAndPassword, 
   signOut, 
   onAuthStateChanged,
+  onIdTokenChanged,
   updateProfile 
 } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
 import { 
@@ -669,6 +670,24 @@ export function initAuth() {
 
   // Listen to Firebase Auth state (wait for initial persistence hydration first)
   const startAuthListener = () => {
+    // Keep backed-up Firebase auth token and local session synced on every token refresh
+    onIdTokenChanged(auth, (user) => {
+      if (user) {
+        backupFirebaseAuthToken(user);
+        const uname = user.displayName || (user.email ? user.email.split('@')[0] : '') || readSavedSession()?.username || 'Member';
+        saveSession(uname, user.uid, user.email || '');
+      }
+    });
+
+    // Proactive keep-alive refresh every 30 minutes so long sessions stay authenticated
+    setInterval(() => {
+      try {
+        if (auth.currentUser) {
+          auth.currentUser.getIdToken(false).then(() => backupFirebaseAuthToken(auth.currentUser)).catch(() => {});
+        }
+      } catch (_) {}
+    }, 30 * 60 * 1000);
+
     onAuthStateChanged(auth, (user) => {
       if (user) {
         explicitLogout = false;

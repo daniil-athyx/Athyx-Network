@@ -298,6 +298,15 @@ function setMode(signUp) {
     if (confirmPwInput) confirmPwInput.required = signUp;
   }
 
+  const signupRulesBox = document.getElementById('signupRulesBox');
+  if (signupRulesBox) {
+    signupRulesBox.style.display = signUp ? 'flex' : 'none';
+  }
+  if (usernameInput) {
+    usernameInput.minLength = signUp ? 4 : 3;
+  }
+  updateSignupRulesUI();
+
   const btnText = document.getElementById('authBtnText');
   if (btnText) {
     btnText.textContent = signUp ? 'Create Account' : 'Log In';
@@ -314,6 +323,29 @@ function setMode(signUp) {
   }
 }
 
+function updateSignupRulesUI() {
+  if (!isSignUpMode || !usernameInput) return;
+  const val = usernameInput.value.trim();
+  const hasVal = val.length > 0;
+
+  const setRuleState = (id, passed) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.remove('valid', 'invalid');
+    const icon = el.querySelector('i');
+    if (!hasVal) {
+      if (icon) icon.className = 'fa-solid fa-circle-dot';
+      return;
+    }
+    el.classList.add(passed ? 'valid' : 'invalid');
+    if (icon) icon.className = passed ? 'fa-solid fa-circle-check' : 'fa-solid fa-circle-xmark';
+  };
+
+  setRuleState('rule-len', val.length >= 4 && val.length <= 20);
+  setRuleState('rule-not-only-letters', /[^a-zA-Z]/.test(val));
+  setRuleState('rule-chars', /^[a-zA-Z0-9_-]+$/.test(val));
+}
+
 async function handleFormSubmit(e) {
   if (e) e.preventDefault();
   hideAlert();
@@ -328,11 +360,27 @@ async function handleFormSubmit(e) {
     return;
   }
 
-  // Username validation: 3-20 characters, no spaces, letters, numbers, dash, underscore
-  const usernameRegex = /^[a-zA-Z0-9_-]{3,20}$/;
-  if (!usernameRegex.test(rawUsername)) {
-    showAlert('Username must be 3-20 characters and contain only letters, numbers, hyphens, or underscores (no spaces).');
-    return;
+  if (isSignUpMode) {
+    // Sign-up rules: at least 4 characters, cannot be only letters, only letters/numbers/_/-
+    if (rawUsername.length < 4 || rawUsername.length > 20) {
+      showAlert('Username must be at least 4 characters long (max 20).');
+      return;
+    }
+    if (!/^[a-zA-Z0-9_-]+$/.test(rawUsername)) {
+      showAlert('Username can only contain letters, numbers, hyphens (-), or underscores (_) with no spaces.');
+      return;
+    }
+    if (/^[a-zA-Z]+$/.test(rawUsername)) {
+      showAlert('Username cannot be just letters. Include at least one number, underscore (_), or hyphen (-).');
+      return;
+    }
+  } else {
+    // Log-in validation: allow existing accounts (3-20 characters)
+    const usernameRegex = /^[a-zA-Z0-9_-]{3,20}$/;
+    if (!usernameRegex.test(rawUsername)) {
+      showAlert('Username must be 3-20 characters and contain only letters, numbers, hyphens, or underscores (no spaces).');
+      return;
+    }
   }
 
   if (!password || password.length < 6) {
@@ -554,6 +602,11 @@ export function initAuth() {
 
   // Form submit
   if (authForm) authForm.onsubmit = handleFormSubmit;
+
+  // Live sign-up username rule checklist
+  if (usernameInput) {
+    usernameInput.addEventListener('input', updateSignupRulesUI);
+  }
 
   // Toggle password visibility
   if (togglePwBtn && passwordInput && togglePwIcon) {

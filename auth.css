@@ -353,6 +353,50 @@ html.auth-session-present .auth-gateway-overlay {
   opacity: 0.8;
 }
 
+.auth-rules-box {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.auth-rule-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted, #a1a1aa);
+  transition: color 0.18s ease;
+}
+
+.auth-rule-item i {
+  font-size: 11px;
+  width: 14px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.3);
+  transition: color 0.18s ease;
+}
+
+.auth-rule-item.valid {
+  color: #4ade80;
+}
+
+.auth-rule-item.valid i {
+  color: #4ade80;
+}
+
+.auth-rule-item.invalid {
+  color: #f87171;
+}
+
+.auth-rule-item.invalid i {
+  color: #f87171;
+}
+
 /* ==========================================================================
    User Profile Pill & Dropdown in Browser Chrome Navigation
    ========================================================================== */

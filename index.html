@@ -2558,6 +2558,16 @@
         if (typeof window.__ATHYX_LOGOUT__ === "function") {
           window.__ATHYX_LOGOUT__();
         }
+      } else if (event.data.action === "athyx_adblock_change") {
+        const enabled = !!event.data.enabled;
+        localStorage.setItem("adblockEnabled", enabled ? "true" : "false");
+        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+          navigator.serviceWorker.controller.postMessage({ type: "config", adblock: enabled });
+        } else if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+          navigator.serviceWorker.ready.then(reg => {
+            if (reg.active) reg.active.postMessage({ type: "config", adblock: enabled });
+          }).catch(() => {});
+        }
       } else if (event.data.action === "athyx_ua_change") {
         const newUa = typeof event.data.userAgent === "string" ? event.data.userAgent.trim() : "";
         if (newUa) localStorage.setItem("athyx_proxy_useragent", newUa);

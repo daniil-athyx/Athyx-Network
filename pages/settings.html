@@ -1265,6 +1265,20 @@
       <section class="tab-section" id="section-proxy" style="display: none;">
         <div class="settings-card">
 
+          <!-- Proxy Ad Blocker -->
+          <div class="setting-row" data-search-keys="proxy adblock ad blocker ads popups trackers block">
+            <div class="setting-info">
+              <span class="setting-title">Ad Blocker</span>
+              <span class="setting-desc">Block ad networks, popunders, and trackers on proxied websites.</span>
+            </div>
+            <div class="setting-control">
+              <div class="toggle-switch" id="proxyAdblockToggle" onclick="toggleProxyAdblock()" role="switch"
+                aria-checked="false">
+                <div class="toggle-knob"></div>
+              </div>
+            </div>
+          </div>
+
           <!-- Proxy User-Agent Switcher -->
           <div class="setting-row" style="flex-direction: column; align-items: stretch; gap: 12px;"
             data-search-keys="proxy user agent useragent spoof chrome firefox safari edge mobile iphone android">
@@ -2372,10 +2386,37 @@
         }
       });
 
-      // Pre-sync WISP list and User-Agent state on load
+      // Pre-sync Ad Blocker, User-Agent, and WISP list on load
+      initProxyAdblockUI();
       initProxyUserAgentUI();
       loadProxyWispServers();
     });
+
+    /* ==========================================================================
+       Proxy Ad Blocker Toggle
+       ========================================================================== */
+    function initProxyAdblockUI() {
+      const enabled = localStorage.getItem("adblockEnabled") === "true";
+      const toggle = document.getElementById("proxyAdblockToggle");
+      if (toggle) {
+        toggle.classList.toggle("active", enabled);
+        toggle.setAttribute("aria-checked", enabled.toString());
+      }
+    }
+
+    function toggleProxyAdblock() {
+      const next = localStorage.getItem("adblockEnabled") !== "true";
+      localStorage.setItem("adblockEnabled", next ? "true" : "false");
+      initProxyAdblockUI();
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ action: "athyx_adblock_change", enabled: next }, "*");
+        }
+      } catch (_) {}
+      if (typeof showToast === "function") {
+        showToast(next ? "Proxy Ad Blocker enabled" : "Proxy Ad Blocker disabled");
+      }
+    }
 
     /* ==========================================================================
        Proxy User-Agent Switcher

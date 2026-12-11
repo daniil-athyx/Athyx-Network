@@ -420,7 +420,15 @@ const AD_DOMAINS = [
     'pubmatic.com', 'smartadserver.com', 'exponential.com',
     'serving-sys.com', 'adblade.com', 'adroll.com', 'media.net',
     'moatads.com', 'adsrvr.org', 'spotxchange.com', 'turn.com',
-    'mathtag.com', 'adnexus.net', 'fastclick.net'
+    'mathtag.com', 'adnexus.net', 'fastclick.net', 'popads.net',
+    'popcash.net', 'propellerads.com', 'exoclick.com', 'juicyads.com',
+    'trafficjunky.net', 'revcontent.com', 'mgid.com', 'adcolony.com',
+    'applovin.com', 'unityads.unity3d.com', 'vungle.com', 'chartboost.com',
+    'highperformanceformat.com', 'effectivegatecpm.com', 'profitablegatecpm.com',
+    'adsterra.com', 'monetag.com', 'hilltopads.net', 'bidvertiser.com',
+    'sharethrough.com', 'triplelift.com', '33across.com', 'indexww.com',
+    'lijit.com', 'sonobi.com', 'gumgum.com', 'teads.tv', 'adsafeprotected.com',
+    'doubleverify.com', 'branch.io', 'hotjar.com', 'mixpanel.com'
 ];
 
 function isAdDomain(hostname) {

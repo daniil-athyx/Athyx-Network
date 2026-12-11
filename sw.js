@@ -638,7 +638,8 @@ scramjet.addEventListener("request", async (e) => {
         try {
             return await scramjet.client.fetch(e.url, fetchOpts);
         } catch (err) {
-            if (err && /no bare clients/i.test(err.message)) {
+            if (err && /no bare clients|index out of bounds|unreachable|memory access/i.test(err.message || String(err))) {
+                scramjet.client = null;
                 await ensureBareClient(true);
                 return await scramjet.client.fetch(e.url, fetchOpts);
             }

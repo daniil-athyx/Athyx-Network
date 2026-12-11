@@ -1084,10 +1084,80 @@
       return '/scramjet/JS/scramjet/' + encodeURIComponent(targetUrl);
     }
 
+    // Concurrency-limited proxy GIF loader + in-memory Blob URL cache
+    // Prevents blasting 18+ simultaneous WISP streams into Epoxy WASM (which causes "index out of bounds")
+    const gifBlobCache = new Map();
+    const gifInflight = new Map();
+    const gifLoadQueue = [];
+    let activeGifLoads = 0;
+    const MAX_CONCURRENT_GIF_LOADS = 3;
+
+    function pumpGifQueue() {
+      while (activeGifLoads < MAX_CONCURRENT_GIF_LOADS && gifLoadQueue.length > 0) {
+        const job = gifLoadQueue.shift();
+        activeGifLoads++;
+        (async () => {
+          let lastErr = null;
+          for (let attempt = 0; attempt < 3; attempt++) {
+            try {
+              const res = await fetch(proxifyUrl(job.url), { cache: 'force-cache' });
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              const blob = await res.blob();
+              if (!blob || blob.size === 0 || (blob.type && blob.type.includes('text/html'))) {
+                throw new Error('Invalid GIF response');
+              }
+              const objUrl = URL.createObjectURL(blob);
+              gifBlobCache.set(job.url, objUrl);
+              job.resolve(objUrl);
+              return;
+            } catch (err) {
+              lastErr = err;
+              await new Promise(r => setTimeout(r, 250 * (attempt + 1)));
+            }
+          }
+          job.reject(lastErr || new Error('Failed to load GIF'));
+        })().finally(() => {
+          activeGifLoads--;
+          gifInflight.delete(job.url);
+          pumpGifQueue();
+        });
+      }
+    }
+
+    function loadProxiedGifBlob(rawUrl) {
+      if (!rawUrl) return Promise.reject(new Error('Empty URL'));
+      if (gifBlobCache.has(rawUrl)) return Promise.resolve(gifBlobCache.get(rawUrl));
+      if (gifInflight.has(rawUrl)) return gifInflight.get(rawUrl);
+      const p = new Promise((resolve, reject) => {
+        gifLoadQueue.push({ url: rawUrl, resolve, reject });
+        pumpGifQueue();
+      });
+      gifInflight.set(rawUrl, p);
+      return p;
+    }
+
+    function attachProxiedGif(imgEl, primaryUrl, fallbackUrl = '') {
+      if (gifBlobCache.has(primaryUrl)) {
+        imgEl.src = gifBlobCache.get(primaryUrl);
+        return;
+      }
+      loadProxiedGifBlob(primaryUrl)
+        .then(objUrl => { imgEl.src = objUrl; })
+        .catch(() => {
+          if (fallbackUrl && fallbackUrl !== primaryUrl) {
+            loadProxiedGifBlob(fallbackUrl)
+              .then(objUrl => { imgEl.src = objUrl; })
+              .catch(() => {});
+          }
+        });
+    }
+
     async function searchGifsViaProxy(queryStr) {
       const q = (queryStr || '').trim() || 'funny';
       gifGrid.innerHTML = '<div class="gif-status">Searching GIFs via proxy...</div>';
-      const apiUrl = `https://nyapi.soon.it/api/giphy/search?q=${encodeURIComponent(q)}&limit=18&key=${NYAPI_GIPHY_KEY}`;
+      // Clear pending unstarted picker jobs from previous search
+      gifLoadQueue.length = 0;
+      const apiUrl = `https://nyapi.soon.it/api/giphy/search?q=${encodeURIComponent(q)}&limit=12&key=${NYAPI_GIPHY_KEY}`;
       try {
         const res = await fetch(proxifyUrl(apiUrl), { cache: 'no-store' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
@@ -1100,16 +1170,15 @@
         const frag = document.createDocumentFragment();
         for (const item of items) {
           const previewSrc = item.preview || item.webp || item.gif;
-          const sendSrc = item.gif || item.webp || item.preview;
+          const sendSrc = item.webp || item.preview || item.gif;
           if (!previewSrc || !sendSrc) continue;
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'gif-tile';
           btn.title = item.title || 'Send GIF';
           const img = document.createElement('img');
-          img.src = proxifyUrl(previewSrc);
           img.alt = item.title || 'GIF';
-          img.loading = 'lazy';
+          attachProxiedGif(img, previewSrc, item.gif || '');
           btn.appendChild(img);
           btn.onclick = () => sendGifMessage(sendSrc, item.title || 'GIF');
           frag.appendChild(btn);
@@ -1414,9 +1483,8 @@
           gifWrap.className = 'msg-gif-wrap';
           const gifImg = document.createElement('img');
           gifImg.className = 'msg-gif';
-          gifImg.src = proxifyUrl(data.gifUrl);
           gifImg.alt = data.gifTitle || 'GIF';
-          gifImg.loading = 'lazy';
+          attachProxiedGif(gifImg, data.gifUrl);
           gifWrap.appendChild(gifImg);
           content.appendChild(gifWrap);
         }

@@ -48,8 +48,10 @@
     }
 
     .game-card {
-      background: var(--surface, rgba(255, 255, 255, 0.05));
-      border: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+      background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 16px;
       overflow: hidden;
       cursor: pointer;
@@ -62,8 +64,8 @@
 
     .game-card:hover {
       transform: translateY(-4px);
-      background: var(--surface-hover, rgba(255, 255, 255, 0.08));
-      border-color: var(--border-hover, rgba(255, 255, 255, 0.22));
+      background: rgba(255, 255, 255, 0.07);
+      border-color: var(--border-hover, rgba(255, 255, 255, 0.24));
       box-shadow: 0 16px 30px -10px rgba(0, 0, 0, 0.7);
     }
 
@@ -71,7 +73,7 @@
       position: relative;
       width: 100%;
       aspect-ratio: 1 / 1;
-      background: #18181c;
+      background: transparent;
       overflow: hidden;
       display: flex;
       align-items: center;

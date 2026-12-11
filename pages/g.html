@@ -193,8 +193,10 @@
     }
 
     .game-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 16px;
       overflow: hidden;
       cursor: pointer;
@@ -207,8 +209,8 @@
 
     .game-card:hover {
       transform: translateY(-4px);
-      background: var(--surface-hover);
-      border-color: var(--border-hover);
+      background: rgba(255, 255, 255, 0.07);
+      border-color: var(--border-hover, rgba(255, 255, 255, 0.24));
       box-shadow: 0 16px 30px -10px rgba(0, 0, 0, 0.7);
     }
 
@@ -216,7 +218,7 @@
       position: relative;
       width: 100%;
       aspect-ratio: 1 / 1;
-      background: #18181c;
+      background: transparent;
       overflow: hidden;
       display: flex;
       align-items: center;
@@ -694,7 +696,7 @@
         const suggestCard = document.createElement("div");
         suggestCard.className = "game-card";
         suggestCard.innerHTML = `
-          <div class="thumb-wrapper" style="display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.03);">
+          <div class="thumb-wrapper" style="display: flex; align-items: center; justify-content: center; background: transparent;">
             <i class="fa-solid fa-plus thumb-fallback" style="font-size: 32px; color: var(--accent);"></i>
 
           </div>
@@ -710,7 +712,7 @@
         const randomCard = document.createElement("div");
         randomCard.className = "game-card";
         randomCard.innerHTML = `
-          <div class="thumb-wrapper" style="display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.03);">
+          <div class="thumb-wrapper" style="display: flex; align-items: center; justify-content: center; background: transparent;">
             <i class="fa-solid fa-dice thumb-fallback" style="font-size: 32px; color: var(--accent);"></i>
           </div>
           <div class="game-info">

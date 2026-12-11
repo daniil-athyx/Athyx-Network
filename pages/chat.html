@@ -827,6 +827,8 @@
       padding: 10px;
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-auto-rows: 118px;
+      align-content: start;
       gap: 8px;
       min-height: 180px;
       max-height: 330px;
@@ -836,7 +838,8 @@
 
     .gif-tile {
       position: relative;
-      aspect-ratio: 1 / 1;
+      width: 100%;
+      height: 118px;
       border-radius: 10px;
       overflow: hidden;
       background: rgba(255, 255, 255, 0.05);

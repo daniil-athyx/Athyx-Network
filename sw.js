@@ -384,29 +384,49 @@ self.addEventListener("fetch", (event) => {
                 }
                 try {
                     const proxyRes = await scramjet.fetch(event);
-                    if (wispConfig.userAgent && proxyRes && proxyRes.headers) {
+                    if (proxyRes && proxyRes.headers) {
                         const ct = (proxyRes.headers.get('content-type') || '').toLowerCase();
                         if (ct.includes('text/html')) {
+                            let innerHref = '';
                             try {
-                                const html = await proxyRes.text();
-                                const uaJson = JSON.stringify(wispConfig.userAgent);
-                                const plat = /iPhone|iPad/i.test(wispConfig.userAgent) ? 'iPhone'
-                                    : (/Android/i.test(wispConfig.userAgent) ? 'Linux armv8l'
-                                    : (/Macintosh|Mac OS X/i.test(wispConfig.userAgent) ? 'MacIntel' : 'Win32'));
-                                const platJson = JSON.stringify(plat);
-                                const uaScript = `<script>(function(){var u=${uaJson},p=${platJson};try{Object.defineProperty(Navigator.prototype,'userAgent',{get:function(){return u;},configurable:true});Object.defineProperty(Navigator.prototype,'appVersion',{get:function(){return u.replace(/^Mozilla\\//,'');},configurable:true});Object.defineProperty(Navigator.prototype,'platform',{get:function(){return p;},configurable:true});}catch(e){}try{Object.defineProperty(navigator,'userAgent',{get:function(){return u;},configurable:true});Object.defineProperty(navigator,'platform',{get:function(){return p;},configurable:true});}catch(e){}})();</script>`;
-                                const patched = /<head[^>]*>/i.test(html)
-                                    ? html.replace(/<head[^>]*>/i, (m) => m + uaScript)
-                                    : uaScript + html;
-                                const newHeaders = new Headers(proxyRes.headers);
-                                newHeaders.delete('content-length');
-                                newHeaders.delete('content-encoding');
-                                return new Response(patched, {
-                                    status: proxyRes.status,
-                                    statusText: proxyRes.statusText,
-                                    headers: newHeaders
-                                });
+                                if (reqUrlStr.startsWith(prefix)) {
+                                    innerHref = decodeURIComponent(reqUrlStr.slice(prefix.length));
+                                }
                             } catch (_) {}
+                            const isAdSlotOrAuth = /bauval\.org|highperformanceformat\.com|topcreativeformat\.com|profitabledisplaynetwork\.com|displaynetworkcontent\.com|recaptcha|hcaptcha|turnstile|accounts\.google\.com/i.test(innerHref);
+                            const isTopDoc = event.request.mode === 'navigate' || event.request.destination === 'document' || event.request.destination === 'iframe';
+                            const shouldInjectUa = Boolean(wispConfig.userAgent);
+                            const shouldInjectAdSwap = isTopDoc && !isAdSlotOrAuth;
+
+                            if (shouldInjectUa || shouldInjectAdSwap) {
+                                try {
+                                    const html = await proxyRes.text();
+                                    let headInject = '';
+                                    if (shouldInjectUa) {
+                                        const uaJson = JSON.stringify(wispConfig.userAgent);
+                                        const plat = /iPhone|iPad/i.test(wispConfig.userAgent) ? 'iPhone'
+                                            : (/Android/i.test(wispConfig.userAgent) ? 'Linux armv8l'
+                                            : (/Macintosh|Mac OS X/i.test(wispConfig.userAgent) ? 'MacIntel' : 'Win32'));
+                                        const platJson = JSON.stringify(plat);
+                                        headInject += `<script>(function(){var u=${uaJson},p=${platJson};try{Object.defineProperty(Navigator.prototype,'userAgent',{get:function(){return u;},configurable:true});Object.defineProperty(Navigator.prototype,'appVersion',{get:function(){return u.replace(/^Mozilla\\//,'');},configurable:true});Object.defineProperty(Navigator.prototype,'platform',{get:function(){return p;},configurable:true});}catch(e){}try{Object.defineProperty(navigator,'userAgent',{get:function(){return u;},configurable:true});Object.defineProperty(navigator,'platform',{get:function(){return p;},configurable:true});}catch(e){}})();</script>`;
+                                    }
+                                    if (shouldInjectAdSwap) {
+                                        const adSlotUrl = JSON.stringify(self.location.origin + '/pages/ad-slot.html');
+                                        headInject += `<script>(function(){if(window.__athyxAdSwapInit)return;window.__athyxAdSwapInit=true;var SLOT_URL=${adSlotUrl},MAX_SWAPS=3,swapped=0;var SEL='ins.adsbygoogle,[id^="google_ads_iframe"],[id^="div-gpt-ad"],[data-ad-slot],[data-google-query-id],iframe[src*="doubleclick.net"],iframe[src*="googlesyndication.com"],iframe[src*="adnxs.com"],iframe[src*="criteo.com"],iframe[src*="taboola.com"],iframe[src*="outbrain.com"],iframe[src*="amazon-adsystem.com"],iframe[src*="pubmatic.com"],iframe[src*="rubiconproject.com"],iframe[src*="openx.net"],iframe[src*="adservice.google"],.adsbygoogle,.ad-slot,.ad-banner,.ad-container';function makeFrame(){var f=document.createElement('iframe');f.src=SLOT_URL;f.width='300';f.height='250';f.frameBorder='0';f.scrolling='no';f.setAttribute('data-athyx-ad-frame','1');f.style.cssText='border:0!important;width:300px!important;height:250px!important;max-width:100%!important;display:block!important;margin:6px auto!important;overflow:hidden!important;background:transparent!important;';return f;}function scan(){if(swapped>=MAX_SWAPS||!document.body)return;var nodes;try{nodes=document.querySelectorAll(SEL);}catch(e){return;}for(var i=0;i<nodes.length&&swapped<MAX_SWAPS;i++){var el=nodes[i];if(!el||el.getAttribute('data-athyx-ad-swapped')||el.getAttribute('data-athyx-ad-frame')||el.closest('[data-athyx-ad-swapped]'))continue;var cs=window.getComputedStyle?getComputedStyle(el):null;if(cs&&(cs.display==='none'||cs.visibility==='hidden'))continue;var box=document.createElement('div');box.setAttribute('data-athyx-ad-swapped','1');box.style.cssText='display:flex;align-items:center;justify-content:center;width:100%;min-height:250px;margin:8px auto;overflow:hidden;';box.appendChild(makeFrame());if(el.tagName==='IFRAME'||el.tagName==='INS'){if(el.parentNode)el.parentNode.replaceChild(box,el);}else{el.setAttribute('data-athyx-ad-swapped','1');el.innerHTML='';el.appendChild(box);}swapped++;}}var t=null;function schedule(){if(swapped>=MAX_SWAPS)return;clearTimeout(t);t=setTimeout(scan,450);}if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',scan,{once:true});}else{scan();}window.addEventListener('load',scan,{once:true});try{new MutationObserver(schedule).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}})();</script>`;
+                                    }
+                                    const patched = /<head[^>]*>/i.test(html)
+                                        ? html.replace(/<head[^>]*>/i, (m) => m + headInject)
+                                        : headInject + html;
+                                    const newHeaders = new Headers(proxyRes.headers);
+                                    newHeaders.delete('content-length');
+                                    newHeaders.delete('content-encoding');
+                                    return new Response(patched, {
+                                        status: proxyRes.status,
+                                        statusText: proxyRes.statusText,
+                                        headers: newHeaders
+                                    });
+                                } catch (_) {}
+                            }
                         }
                     }
                     return proxyRes;
@@ -504,8 +524,7 @@ const AD_DOMAINS = [
     'popcash.net', 'propellerads.com', 'exoclick.com', 'juicyads.com',
     'trafficjunky.net', 'revcontent.com', 'mgid.com', 'adcolony.com',
     'applovin.com', 'unityads.unity3d.com', 'vungle.com', 'chartboost.com',
-    'highperformanceformat.com', 'effectivegatecpm.com', 'profitablegatecpm.com',
-    'adsterra.com', 'monetag.com', 'hilltopads.net', 'bidvertiser.com',
+    'monetag.com', 'hilltopads.net', 'bidvertiser.com',
     'sharethrough.com', 'triplelift.com', '33across.com', 'indexww.com',
     'lijit.com', 'sonobi.com', 'gumgum.com', 'teads.tv', 'adsafeprotected.com',
     'doubleverify.com', 'branch.io', 'hotjar.com', 'mixpanel.com'

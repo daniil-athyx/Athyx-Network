@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ad</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 300px;
+      height: 250px;
+      overflow: hidden;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #ad-root {
+      width: 300px;
+      height: 250px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+  <div id="ad-root"></div>
+  <script>
+    (function () {
+      const AD_KEY = '627331ea28bb635d0a3d805c7fa4dfb0';
+      const AD_WIDTH = 300;
+      const AD_HEIGHT = 250;
+
+      // Primary direct Adsterra mirror URLs (anti-adblock domain first, then CDN mirrors)
+      const DIRECT_SOURCES = [
+        'https://bauval.org/22/' + AD_KEY,
+        'https://www.highperformanceformat.com/' + AD_KEY + '/invoke.js',
+        'https://www.topcreativeformat.com/' + AD_KEY + '/invoke.js',
+        'https://www.profitabledisplaynetwork.com/' + AD_KEY + '/invoke.js',
+        'https://www.displaynetworkcontent.com/' + AD_KEY + '/invoke.js'
+      ];
+
+      // WISP proxy backup URLs if all direct Adsterra domains are blocked by a school/network filter
+      const PROXY_PREFIX = location.origin + '/scramjet/JS/scramjet/';
+      const WISP_BACKUP_SOURCES = [
+        PROXY_PREFIX + encodeURIComponent('https://bauval.org/22/' + AD_KEY),
+        PROXY_PREFIX + encodeURIComponent('https://www.highperformanceformat.com/' + AD_KEY + '/invoke.js')
+      ];
+
+      const ALL_SOURCES = DIRECT_SOURCES.concat(WISP_BACKUP_SOURCES);
+      const root = document.getElementById('ad-root');
+
+      function hasRenderedAd() {
+        const iframes = document.querySelectorAll('iframe');
+        for (let i = 0; i < iframes.length; i++) {
+          const r = iframes[i].getBoundingClientRect();
+          if (r.width >= 100 && r.height >= 50) return true;
+        }
+        const imgs = root.querySelectorAll('img, a, ins, div');
+        for (let i = 0; i < imgs.length; i++) {
+          const r = imgs[i].getBoundingClientRect();
+          if (r.width >= 100 && r.height >= 50) return true;
+        }
+        return false;
+      }
+
+      function trySource(idx) {
+        if (idx >= ALL_SOURCES.length) return;
+        const src = ALL_SOURCES[idx];
+
+        // Reset atOptions before each attempt
+        window.atOptions = {
+          key: AD_KEY,
+          format: 'iframe',
+          height: AD_HEIGHT,
+          width: AD_WIDTH,
+          params: {}
+        };
+
+        let settled = false;
+        const next = () => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          if (hasRenderedAd()) return;
+          try { script.remove(); } catch (_) {}
+          trySource(idx + 1);
+        };
+
+        const script = document.createElement('script');
+        script.type = 'text/javascript';
+        script.async = true;
+        script.setAttribute('data-cfasync', 'false');
+        script.src = src;
+        script.onerror = next;
+        script.onload = () => {
+          setTimeout(() => {
+            if (!hasRenderedAd()) next();
+            else settled = true;
+          }, 1800);
+        };
+
+        const timer = setTimeout(next, 3800);
+        root.appendChild(script);
+      }
+
+      trySource(0);
+    })();
+  </script>
+</body>
+</html>

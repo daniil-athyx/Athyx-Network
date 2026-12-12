@@ -14,7 +14,6 @@
   <link rel="stylesheet" href="../themes.css?v=6">
   <script src="../js/themes.js?v=7"></script>
   <script src="../js/cdn-config.js?v=1"></script>
-  <script src="../js/shop-catalog.js?v=1"></script>
   <link rel="icon" type="image/png" href="../assets/favicon.png?v=3">
   <style>
     * {
@@ -489,10 +488,6 @@
       </div>
 
       <div class="profile-actions">
-        <button type="button" class="action-btn" id="openShopBtn">
-          <i class="fa-solid fa-store" style="color:#facc15;"></i>
-          <span>Name Shop</span>
-        </button>
         <button type="button" class="action-btn admin-btn" id="openAdminBtn" style="display: none;">
           <i class="fa-solid fa-shield-halved"></i>
           <span>Admin Dashboard</span>
@@ -628,11 +623,7 @@
       const isOwner = username.toLowerCase() === "athyx" || uid === "SbXzhNolCBZialALVmI8fLxG50E3" || user.role === "owner";
       const isAdmin = isOwner || user.role === "admin" || localStorage.getItem("athyx_is_admin") === "true";
 
-      const usernameEl = document.getElementById("profileUsername");
-      usernameEl.textContent = username;
-      if (window.AthyxShop) {
-        window.AthyxShop.applyNameColorToElement(usernameEl, window.AthyxShop.getEquippedColorId());
-      }
+      document.getElementById("profileUsername").textContent = username;
       document.getElementById("profileAvatar").textContent = username.charAt(0).toUpperCase() || "?";
 
       const badge = document.getElementById("profileRoleBadge");
@@ -675,7 +666,7 @@
         .sort((a, b) => (b.totalSeconds || 0) - (a.totalSeconds || 0));
 
       const totalSeconds = entries.reduce((sum, e) => sum + (e.totalSeconds || 0), 0);
-      const totalPoints = window.AthyxShop ? window.AthyxShop.getAvailablePoints() : (Math.floor(totalSeconds / 60) * 5);
+      const totalPoints = Math.floor(totalSeconds / 60) * 5;
       document.getElementById("statPoints").textContent = `${totalPoints.toLocaleString()} pts`;
       document.getElementById("statTotalTime").textContent = formatPlayTime(totalSeconds);
       document.getElementById("statGamesCount").textContent = String(entries.length);
@@ -738,12 +729,6 @@
       });
     }
 
-    document.getElementById("openShopBtn").onclick = () => {
-      try {
-        window.parent.postMessage({ action: "navigate", tab: "shop" }, "*");
-      } catch (_) { }
-    };
-
     document.getElementById("openAdminBtn").onclick = () => {
       try {
         window.parent.postMessage({ action: "navigate", tab: "admin" }, "*");
@@ -757,8 +742,8 @@
     };
 
     window.addEventListener("storage", (e) => {
-      if (e.key === STATS_KEY || e.key === "athyx_shop_spent") renderStats();
-      if (e.key === "athyx_user" || e.key === "athyx_auth_session" || e.key === "athyx_is_admin" || e.key === "athyx_name_color") renderProfile();
+      if (e.key === STATS_KEY) renderStats();
+      if (e.key === "athyx_user" || e.key === "athyx_auth_session" || e.key === "athyx_is_admin") renderProfile();
     });
 
     renderProfile();

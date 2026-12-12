@@ -13,7 +13,6 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css">
   <link rel="stylesheet" href="../themes.css?v=6">
   <script src="../js/themes.js?v=6"></script>
-  <script src="../js/shop-catalog.js?v=1"></script>
   <style>
     * {
       box-sizing: border-box;
@@ -1556,21 +1555,7 @@
     }, { passive: true });
     const ROOT_ADMIN_UID = 'SbXzhNolCBZialALVmI8fLxG50E3';
     const adminUids = new Set([ROOT_ADMIN_UID]);
-    const userNameColorsMap = new Map();
-    const userNameColorsByName = new Map();
     const onlineUsersMap = new Map();
-
-    function resolveUserNameColor(uid, username, fallbackColor = '') {
-      const myUid = currentAuthUser?.uid || '';
-      const myName = getDisplayUsername().toLowerCase();
-      if ((uid && myUid && uid === myUid) || (username && username.toLowerCase() === myName)) {
-        const localColor = window.AthyxShop ? window.AthyxShop.getEquippedColorId() : '';
-        if (localColor) return localColor;
-      }
-      if (uid && userNameColorsMap.has(uid)) return userNameColorsMap.get(uid);
-      if (username && userNameColorsByName.has(username.toLowerCase())) return userNameColorsByName.get(username.toLowerCase());
-      return fallbackColor || '';
-    }
     const presenceUsersMap = new Map();
     const ONLINE_WINDOW_MS = 3 * 60 * 1000;
 
@@ -1696,10 +1681,6 @@
         const authorEl = document.createElement('span');
         authorEl.className = 'msg-author';
         authorEl.textContent = author;
-        if (window.AthyxShop) {
-          const nameColorId = resolveUserNameColor(data.userId, author, data.nameColor || '');
-          if (nameColorId) window.AthyxShop.applyNameColorToElement(authorEl, nameColorId);
-        }
 
         const timeEl = document.createElement('span');
         timeEl.className = 'msg-time';
@@ -1884,10 +1865,6 @@
         const nameEl = document.createElement('span');
         nameEl.className = 'online-name';
         nameEl.textContent = isSelf ? `${u.name} (You)` : u.name;
-        if (window.AthyxShop) {
-          const nameColorId = resolveUserNameColor(u.uid, u.name, '');
-          if (nameColorId) window.AthyxShop.applyNameColorToElement(nameEl, nameColorId);
-        }
 
         nameRow.appendChild(nameEl);
         if (isUserOwner(u.uid, u.name)) {
@@ -2040,33 +2017,6 @@
       heartbeatTimer = setInterval(() => {
         if (!document.hidden) sendPresence(true);
       }, 45000);
-    });
-
-    // Real-time equipped name colors listener
-    onSnapshot(
-      query(collection(db, 'users'), where('nameColor', '!=', '')),
-      (snap) => {
-        userNameColorsMap.clear();
-        userNameColorsByName.clear();
-        snap.forEach((docSnap) => {
-          const d = docSnap.data() || {};
-          if (d.nameColor && typeof d.nameColor === 'string') {
-            userNameColorsMap.set(docSnap.id, d.nameColor);
-            const n = (d.username || d.nickname || '').trim().toLowerCase();
-            if (n) userNameColorsByName.set(n, d.nameColor);
-          }
-        });
-        if (lastMessageDocs.length > 0) renderMessages(lastMessageDocs);
-        renderOnlineUsers();
-      },
-      () => {}
-    );
-
-    window.addEventListener('storage', (e) => {
-      if (e.key === 'athyx_name_color') {
-        if (lastMessageDocs.length > 0) renderMessages(lastMessageDocs);
-        renderOnlineUsers();
-      }
     });
 
     // Real-time admins listener (verified from Firestore users collection)

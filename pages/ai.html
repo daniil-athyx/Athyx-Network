@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Athyx AI Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="../themes.css?v=6">
+  <script src="../js/themes.js?v=6"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      height: 100%;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--bg, #000000);
+      background-image: radial-gradient(rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+      background-size: 24px 24px;
+      background-attachment: fixed;
+      color: var(--text-main, #ffffff);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    }
+
+    .ai-shell {
+      height: 100vh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* Top Bar */
+    .ai-header {
+      height: 60px;
+      padding: 0 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      flex-shrink: 0;
+    }
+
+    .ai-header-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .ai-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.04));
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .ai-title-block { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+    .ai-title {
+      font-family: "Outfit", sans-serif;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-main, #ffffff);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .ai-sub {
+      font-size: 11.5px;
+      color: var(--text-muted, #a1a1aa);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ai-pill {
+      padding: 1px 8px;
+      border-radius: 999px;
+      background: var(--accent-dim, rgba(255, 255, 255, 0.12));
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: var(--text-main, #ffffff);
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .ai-header-actions { display: flex; align-items: center; gap: 8px; }
+
+    .ai-header-btn {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-main, #ffffff);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: all 0.15s ease;
+    }
+    .ai-header-btn:hover {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+    .ai-header-btn.danger:hover {
+      background: rgba(239, 68, 68, 0.18);
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+    }
+
+    /* Messages Feed */
+    .ai-feed {
+      flex: 1;
+      overflow-y: auto;
+      padding: 18px 0 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+    }
+    .ai-feed::-webkit-scrollbar { width: 8px; }
+    .ai-feed::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 99px;
+    }
+
+    .ai-empty {
+      margin: auto;
+      text-align: center;
+      color: var(--text-muted, #a1a1aa);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      padding: 32px 16px;
+      max-width: 480px;
+    }
+    .ai-empty .big-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04));
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      color: #ffffff;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+    }
+    .ai-empty h2 {
+      font-family: "Outfit", sans-serif;
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-main, #ffffff);
+      letter-spacing: -0.02em;
+    }
+    .ai-empty p {
+      font-size: 14px;
+      line-height: 1.5;
+      opacity: 0.85;
+    }
+    .ai-suggestions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+      margin-top: 8px;
+    }
+    .ai-suggestion {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: var(--text-main, #ffffff);
+      font-size: 12.5px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.14s ease;
+      font-family: inherit;
+    }
+    .ai-suggestion:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.24);
+      transform: translateY(-1px);
+    }
+    .ai-suggestion i { margin-right: 6px; opacity: 0.7; }
+
+    /* Bubble */
+    .ai-msg {
+      display: flex;
+      gap: 12px;
+      padding: 6px 22px;
+      animation: aiFade 0.25s ease;
+    }
+    @keyframes aiFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .ai-msg.user { flex-direction: row-reverse; }
+
+    .ai-avatar {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-weight: 800;
+      font-size: 13px;
+      text-transform: uppercase;
+    }
+    .ai-msg.user .ai-avatar {
+      background: var(--accent, #ffffff);
+      color: var(--accent-text, #000000);
+      border: 1px solid var(--accent, #ffffff);
+    }
+    .ai-msg.bot .ai-avatar {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.06));
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+
+    .ai-bubble-wrap {
+      max-width: min(720px, 78%);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .ai-msg.user .ai-bubble-wrap { align-items: flex-end; }
+
+    .ai-meta {
+      font-size: 11px;
+      color: var(--text-muted, #a1a1aa);
+      opacity: 0.75;
+      padding: 0 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ai-bubble {
+      padding: 11px 14px;
+      border-radius: 14px;
+      font-size: 14.5px;
+      line-height: 1.55;
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+      white-space: pre-wrap;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .ai-msg.user .ai-bubble {
+      background: var(--accent, #ffffff);
+      color: var(--accent-text, #000000);
+      border-color: var(--accent, #ffffff);
+      border-bottom-right-radius: 4px;
+    }
+    .ai-msg.bot .ai-bubble {
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      color: var(--text-main, #ffffff);
+      border-bottom-left-radius: 4px;
+    }
+
+    .ai-bubble.error {
+      border-color: rgba(239, 68, 68, 0.5);
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.08);
+    }
+
+    .ai-bubble.thinking {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted, #a1a1aa);
+    }
+
+    .ai-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.5);
+      animation: aiPulse 1.2s ease-in-out infinite;
+    }
+    .ai-dot:nth-child(2) { animation-delay: 0.15s; }
+    .ai-dot:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes aiPulse {
+      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+
+    /* Status banner */
+    .ai-status {
+      display: none;
+      margin: 0 22px 10px;
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+    }
+    .ai-status.visible { display: block; }
+
+    /* Composer */
+    .ai-composer-area {
+      padding: 12px 22px 18px;
+      flex-shrink: 0;
+    }
+    .ai-composer {
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 10px 10px 10px 16px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.55);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .ai-composer:focus-within {
+      border-color: rgba(255, 255, 255, 0.28);
+      box-shadow: 0 12px 38px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--accent-dim, rgba(255, 255, 255, 0.15));
+    }
+    .ai-textarea {
+      flex: 1;
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: none;
+      color: var(--text-main, #ffffff);
+      font-family: inherit;
+      font-size: 14.5px;
+      line-height: 1.45;
+      max-height: 180px;
+      padding: 6px 4px;
+    }
+    .ai-textarea::placeholder {
+      color: var(--text-muted, #a1a1aa);
+      opacity: 0.7;
+    }
+
+    .ai-send-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent, #ffffff);
+      color: var(--accent-text, #000000);
+      font-size: 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.15s ease;
+    }
+    .ai-send-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px var(--accent-glow, rgba(255, 255, 255, 0.25));
+    }
+    .ai-send-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .ai-send-btn i.send-icon { display: block; }
+    .ai-send-btn i.stop-icon { display: none; }
+    .ai-send-btn.is-busy i.send-icon { display: none; }
+    .ai-send-btn.is-busy i.stop-icon { display: block; }
+
+    .ai-tip {
+      font-size: 11.5px;
+      color: var(--text-muted, #a1a1aa);
+      opacity: 0.7;
+      margin-top: 8px;
+      text-align: center;
+    }
+
+    @media (max-width: 640px) {
+      .ai-header { padding: 0 14px; }
+      .ai-suggestions { grid-template-columns: 1fr; }
+      .ai-bubble-wrap { max-width: 86%; }
+      .ai-msg { padding: 4px 14px; }
+      .ai-composer-area { padding: 10px 14px 14px; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="ai-shell">
+    <header class="ai-header">
+      <div class="ai-header-left">
+        <div class="ai-icon"><i class="fa-solid fa-robot"></i></div>
+        <div class="ai-title-block">
+          <div class="ai-title">
+            <span>Athyx AI</span>
+            <span class="ai-pill" id="modelPill">GPT-5</span>
+          </div>
+          <div class="ai-sub">
+            <span class="live-dot" id="statusDot"></span>
+            <span id="statusText">Connected via proxy</span>
+          </div>
+        </div>
+      </div>
+      <div class="ai-header-actions">
+        <button type="button" class="ai-header-btn" id="newChatBtn" title="Start a new conversation">
+          <i class="fa-solid fa-rotate-right"></i>
+          <span>New chat</span>
+        </button>
+        <button type="button" class="ai-header-btn danger" id="clearBtn" title="Clear conversation history">
+          <i class="fa-solid fa-trash-can"></i>
+          <span>Clear</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="ai-feed" id="aiFeed">
+      <div class="ai-empty" id="aiEmpty">
+        <div class="big-icon"><i class="fa-solid fa-robot"></i></div>
+        <h2>How can I help you today?</h2>
+        <p>Ask anything — explanations, code, ideas, summaries. All requests are routed through the Athyx proxy for privacy.</p>
+        <div class="ai-suggestions">
+          <button class="ai-suggestion" data-prompt="Explain how web proxies work in simple terms.">
+            <i class="fa-solid fa-circle-info"></i> Explain how proxies work
+          </button>
+          <button class="ai-suggestion" data-prompt="Write a short JavaScript function that debounces input.">
+            <i class="fa-solid fa-code"></i> Help me write a debounce function
+          </button>
+          <button class="ai-suggestion" data-prompt="Give me 3 creative names for a student-built web platform.">
+            <i class="fa-solid fa-lightbulb"></i> Suggest 3 creative names
+          </button>
+          <button class="ai-suggestion" data-prompt="Summarize the benefits of service-worker based routing.">
+            <i class="fa-solid fa-bolt"></i> Summarize SW routing benefits
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ai-status" id="aiStatus"></div>
+
+    <div class="ai-composer-area">
+      <form class="ai-composer" id="aiForm" autocomplete="off">
+        <textarea class="ai-textarea" id="aiInput" rows="1"
+          placeholder="Ask Athyx AI anything..." maxlength="2000"></textarea>
+        <button type="submit" class="ai-send-btn" id="aiSendBtn" title="Send message">
+          <i class="fa-solid fa-paper-plane send-icon"></i>
+          <i class="fa-solid fa-stop stop-icon"></i>
+        </button>
+      </form>
+      <div class="ai-tip">Press Enter to send · Shift+Enter for newline</div>
+    </div>
+  </div>
+
+  <script src="../js/particle.js"></script>
+  <script>
+    // -------- Config (shared nyapi key, model name) --------
+    const NYAPI_KEY = 'nyapi_live_3938fe1e2d93e6beb1d71b1b5df61b7b';
+    const AI_MODEL = 'gpt-5';
+    const STORAGE_KEY = 'athyx_ai_history_v1';
+
+    // -------- Proxy plumbing (same pattern as chat.html) --------
+    function proxifyUrl(targetUrl) {
+      if (!targetUrl || typeof targetUrl !== 'string') return '';
+      if (targetUrl.startsWith('/scramjet/JS/scramjet/')) return targetUrl;
+      return '/scramjet/JS/scramjet/' + encodeURIComponent(targetUrl);
+    }
+
+    let swReadyWaitPromise = null;
+    function ensureProxySwReady() {
+      if (!('serviceWorker' in navigator)) return Promise.resolve();
+      if (navigator.serviceWorker.controller) return Promise.resolve();
+      if (swReadyWaitPromise) return swReadyWaitPromise;
+      swReadyWaitPromise = new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          navigator.serviceWorker.removeEventListener('controllerchange', finish);
+          resolve();
+        };
+        const timer = setTimeout(finish, 4000);
+        navigator.serviceWorker.addEventListener('controllerchange', finish);
+        navigator.serviceWorker.ready.then(() => {
+          if (navigator.serviceWorker.controller) finish();
+        }).catch(() => {});
+      }).finally(() => { swReadyWaitPromise = null; });
+      return swReadyWaitPromise;
+    }
+
+    function fetchWithTimeout(url, opts = {}, timeoutMs = 45000) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      return fetch(url, Object.assign({}, opts, { signal: ctrl.signal }))
+        .finally(() => clearTimeout(timer));
+    }
+
+    // -------- State --------
+    let history = [];
+    let inflight = null; // AbortController for active request
+    let isBusy = false;
+
+    // -------- DOM --------
+    const aiFeed = document.getElementById('aiFeed');
+    const aiEmpty = document.getElementById('aiEmpty');
+    const aiForm = document.getElementById('aiForm');
+    const aiInput = document.getElementById('aiInput');
+    const aiSendBtn = document.getElementById('aiSendBtn');
+    const aiStatus = document.getElementById('aiStatus');
+    const statusText = document.getElementById('statusText');
+    const statusDot = document.getElementById('statusDot');
+    const newChatBtn = document.getElementById('newChatBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const modelPill = document.getElementById('modelPill');
+
+    modelPill.textContent = (AI_MODEL || 'AI').toUpperCase();
+
+    // -------- Storage --------
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return [];
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (_) { return []; }
+    }
+    function saveHistory() {
+      try {
+        // Keep last 50 exchanges to bound storage
+        const trimmed = history.slice(-50);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(trimmed));
+      } catch (_) {}
+    }
+
+    // -------- UI helpers --------
+    function setStatus(text, level) {
+      statusText.textContent = text;
+      statusDot.style.background = level === 'error'
+        ? '#fca5a5'
+        : level === 'busy'
+          ? '#facc15'
+          : '#22c55e';
+    }
+
+    function showError(msg) {
+      aiStatus.textContent = msg;
+      aiStatus.classList.add('visible');
+      clearTimeout(showError._t);
+      showError._t = setTimeout(() => aiStatus.classList.remove('visible'), 5000);
+    }
+
+    function scrollToBottom() {
+      aiFeed.scrollTop = aiFeed.scrollHeight;
+      requestAnimationFrame(() => { aiFeed.scrollTop = aiFeed.scrollHeight; });
+    }
+
+    function formatTime(ts) {
+      try {
+        const d = new Date(ts);
+        return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      } catch (_) { return ''; }
+    }
+
+    function makeBubble(role, text, isError, ts) {
+      const msg = document.createElement('div');
+      msg.className = 'ai-msg ' + role;
+
+      const avatar = document.createElement('div');
+      avatar.className = 'ai-avatar';
+      if (role === 'user') {
+        avatar.textContent = (text || 'U').charAt(0).toUpperCase();
+      } else {
+        avatar.innerHTML = '<i class="fa-solid fa-robot" style="font-size:14px;"></i>';
+      }
+
+      const wrap = document.createElement('div');
+      wrap.className = 'ai-bubble-wrap';
+
+      const meta = document.createElement('div');
+      meta.className = 'ai-meta';
+      meta.textContent = (role === 'user' ? 'You' : 'Athyx AI') + ' · ' + formatTime(ts || Date.now());
+
+      const bubble = document.createElement('div');
+      bubble.className = 'ai-bubble';
+      if (isError) bubble.classList.add('error');
+      bubble.textContent = text;
+
+      wrap.appendChild(meta);
+      wrap.appendChild(bubble);
+
+      if (role === 'user') {
+        msg.appendChild(avatar);
+        msg.appendChild(wrap);
+      } else {
+        msg.appendChild(avatar);
+        msg.appendChild(wrap);
+      }
+      return msg;
+    }
+
+    function makeThinkingBubble() {
+      const msg = document.createElement('div');
+      msg.className = 'ai-msg bot';
+      msg.dataset.thinking = '1';
+
+      const avatar = document.createElement('div');
+      avatar.className = 'ai-avatar';
+      avatar.innerHTML = '<i class="fa-solid fa-robot" style="font-size:14px;"></i>';
+
+      const wrap = document.createElement('div');
+      wrap.className = 'ai-bubble-wrap';
+
+      const meta = document.createElement('div');
+      meta.className = 'ai-meta';
+      meta.textContent = 'Athyx AI · thinking...';
+
+      const bubble = document.createElement('div');
+      bubble.className = 'ai-bubble thinking';
+      bubble.innerHTML = '<span class="ai-dot"></span><span class="ai-dot"></span><span class="ai-dot"></span>';
+
+      wrap.appendChild(meta);
+      wrap.appendChild(bubble);
+      msg.appendChild(avatar);
+      msg.appendChild(wrap);
+      return msg;
+    }
+
+    function renderHistory() {
+      const frag = document.createDocumentFragment();
+      for (const entry of history) {
+        frag.appendChild(makeBubble(entry.role, entry.text, !!entry.error, entry.ts));
+      }
+      aiFeed.replaceChildren(frag);
+      if (history.length > 0) aiEmpty.style.display = 'none';
+      else aiEmpty.style.display = '';
+      scrollToBottom();
+    }
+
+    function setBusy(busy) {
+      isBusy = busy;
+      aiSendBtn.disabled = false; // keep enabled so user can cancel
+      aiSendBtn.classList.toggle('is-busy', !!busy);
+      aiSendBtn.title = busy ? 'Stop generating' : 'Send message';
+      aiInput.disabled = !!busy;
+      setStatus(busy ? 'Athyx AI is thinking...' : 'Connected via proxy', busy ? 'busy' : 'ok');
+    }
+
+    // -------- API call --------
+    async function askAi(prompt) {
+      const apiUrl = `https://nyapi.soon.it/api/chat?msg=${encodeURIComponent(prompt)}&model=${encodeURIComponent(AI_MODEL)}&key=${encodeURIComponent(NYAPI_KEY)}`;
+      await ensureProxySwReady();
+      let lastErr = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          inflight = new AbortController();
+          const res = await fetchWithTimeout(proxifyUrl(apiUrl), {
+            cache: 'no-store',
+            signal: inflight.signal
+          }, 60000);
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const ct = (res.headers.get('content-type') || '').toLowerCase();
+          if (ct.includes('text/html')) throw new Error('Proxy returned HTML instead of JSON');
+          const data = await res.json();
+          if (!data || typeof data.reply !== 'string') throw new Error('Malformed response');
+          return data.reply;
+        } catch (err) {
+          if (err && err.name === 'AbortError') throw err;
+          lastErr = err;
+          await new Promise(r => setTimeout(r, 700 * (attempt + 1)));
+        }
+      }
+      throw lastErr || new Error('Request failed');
+    }
+
+    // -------- Submit flow --------
+    async function handleSubmit(e) {
+      if (e) e.preventDefault();
+      if (isBusy) {
+        if (inflight) inflight.abort();
+        return;
+      }
+      const text = aiInput.value.trim();
+      if (!text) return;
+
+      aiEmpty.style.display = 'none';
+      const userEntry = { role: 'user', text, ts: Date.now() };
+      history.push(userEntry);
+      aiFeed.appendChild(makeBubble('user', text, false, userEntry.ts));
+      aiInput.value = '';
+      autoResize();
+      scrollToBottom();
+
+      const thinkingEl = makeThinkingBubble();
+      aiFeed.appendChild(thinkingEl);
+      scrollToBottom();
+      setBusy(true);
+
+      try {
+        const reply = await askAi(text);
+        if (thinkingEl.parentNode) thinkingEl.parentNode.removeChild(thinkingEl);
+        const botEntry = { role: 'bot', text: reply, ts: Date.now() };
+        history.push(botEntry);
+        aiFeed.appendChild(makeBubble('bot', reply, false, botEntry.ts));
+        saveHistory();
+      } catch (err) {
+        if (thinkingEl.parentNode) thinkingEl.parentNode.removeChild(thinkingEl);
+        const msg = (err && err.name === 'AbortError')
+          ? 'Stopped.'
+          : 'Could not reach the AI through the proxy. Try switching WISP server in Settings → Proxy.';
+        const botEntry = { role: 'bot', text: msg, ts: Date.now(), error: true };
+        history.push(botEntry);
+        aiFeed.appendChild(makeBubble('bot', msg, true, botEntry.ts));
+        saveHistory();
+        if (err && err.name !== 'AbortError') showError('AI request failed. See last message.');
+      } finally {
+        inflight = null;
+        setBusy(false);
+        scrollToBottom();
+        aiInput.focus();
+      }
+    }
+
+    // -------- Textarea autosize --------
+    function autoResize() {
+      aiInput.style.height = 'auto';
+      const next = Math.min(aiInput.scrollHeight, 180);
+      aiInput.style.height = next + 'px';
+    }
+
+    // -------- Wire up --------
+    aiForm.addEventListener('submit', handleSubmit);
+    aiInput.addEventListener('input', autoResize);
+    aiInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleSubmit();
+      }
+    });
+
+    newChatBtn.addEventListener('click', () => {
+      history = [];
+      saveHistory();
+      renderHistory();
+      aiInput.focus();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      if (history.length === 0) return;
+      if (!confirm('Clear this conversation?')) return;
+      history = [];
+      saveHistory();
+      renderHistory();
+    });
+
+    document.querySelectorAll('.ai-suggestion').forEach(btn => {
+      btn.addEventListener('click', () => {
+        aiInput.value = btn.dataset.prompt || btn.textContent.trim();
+        autoResize();
+        aiInput.focus();
+        handleSubmit();
+      });
+    });
+
+    // -------- Boot --------
+    history = loadHistory();
+    renderHistory();
+    autoResize();
+    setStatus('Connected via proxy', 'ok');
+    aiInput.focus();
+  </script>
+</body>
+
+</html>

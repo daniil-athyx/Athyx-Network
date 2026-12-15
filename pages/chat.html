@@ -970,56 +970,6 @@
       height: 100%;
       border: none;
     }
-
-    /* AI /ai Inline Chat Bubbles */
-    .msg-row.ai-row {
-      border-left: 2px solid #a78bfa;
-      padding-left: 20px;
-      background: linear-gradient(90deg, rgba(167, 139, 250, 0.06), transparent 60%);
-    }
-    .msg-row.ai-row .msg-avatar {
-      background: linear-gradient(135deg, rgba(167, 139, 250, 0.32), rgba(99, 102, 241, 0.22));
-      border-color: rgba(167, 139, 250, 0.55);
-      color: #ede9fe;
-      font-size: 14px;
-    }
-    .msg-row.ai-row .msg-author { color: #c4b5fd; }
-    .ai-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 2px 7px;
-      border-radius: 6px;
-      background: rgba(167, 139, 250, 0.18);
-      border: 1px solid rgba(167, 139, 250, 0.5);
-      color: #c4b5fd;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      line-height: 1.2;
-      flex-shrink: 0;
-    }
-    .ai-badge i { font-size: 9px; }
-    .msg-row.ai-question { font-style: italic; opacity: 0.92; }
-    .ai-thinking-dots {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-    }
-    .ai-thinking-dots span {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: rgba(196, 181, 253, 0.6);
-      animation: aiPulse 1.2s ease-in-out infinite;
-    }
-    .ai-thinking-dots span:nth-child(2) { animation-delay: 0.15s; }
-    .ai-thinking-dots span:nth-child(3) { animation-delay: 0.3s; }
-    @keyframes aiPulse {
-      0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
-      40% { transform: scale(1); opacity: 1; }
-    }
   </style>
 </head>
 
@@ -1212,12 +1162,8 @@
     const gifGrid = document.getElementById('gifGrid');
 
     const NYAPI_GIPHY_KEY = 'nyapi_live_3938fe1e2d93e6beb1d71b1b5df61b7b';
-    const NYAPI_AI_MODEL = 'gemini-2.5-flash';
-    const AI_HISTORY_KEY = 'athyx_chat_ai_history_v1';
     let gifSearchTimer = null;
     let gifHasLoadedOnce = false;
-    let aiHistory = [];
-    let aiInflight = null;
 
     function proxifyUrl(targetUrl) {
       if (!targetUrl || typeof targetUrl !== 'string') return '';
@@ -1513,142 +1459,6 @@
       } catch (err) {
         console.error('[Athyx Chat] GIF send error:', err);
         showError('Failed to send GIF. Try again.');
-      }
-    }
-
-    // -------- /ai inline command --------
-    function loadAiHistory() {
-      try {
-        const raw = localStorage.getItem(AI_HISTORY_KEY);
-        if (!raw) return [];
-        const parsed = JSON.parse(raw);
-        return Array.isArray(parsed) ? parsed : [];
-      } catch (_) { return []; }
-    }
-
-    function saveAiHistory() {
-      try {
-        localStorage.setItem(AI_HISTORY_KEY, JSON.stringify(aiHistory.slice(-30)));
-      } catch (_) {}
-    }
-
-    function makeAiRow(kind, text, ts) {
-      const row = document.createElement('div');
-      row.className = 'msg-row ai-row' + (kind === 'question' ? ' ai-question own' : '');
-      row.dataset.aiRow = '1';
-      row.dataset.aiKind = kind;
-      row.dataset.aiTs = String(ts || Date.now());
-
-      const avatar = document.createElement('div');
-      avatar.className = 'msg-avatar';
-      if (kind === 'reply') {
-        avatar.innerHTML = '<i class="fa-solid fa-robot"></i>';
-      } else {
-        avatar.textContent = (text || 'U').replace(/^\/ai\s*/i, '').charAt(0).toUpperCase() || '?';
-      }
-
-      const content = document.createElement('div');
-      content.className = 'msg-content';
-
-      const meta = document.createElement('div');
-      meta.className = 'msg-meta';
-
-      const authorEl = document.createElement('span');
-      authorEl.className = 'msg-author';
-      authorEl.textContent = kind === 'reply' ? 'Athyx AI' : getDisplayUsername();
-
-      const aiBadge = document.createElement('span');
-      aiBadge.className = 'ai-badge';
-      aiBadge.innerHTML = '<i class="fa-solid fa-robot"></i>AI';
-
-      const timeEl = document.createElement('span');
-      timeEl.className = 'msg-time';
-      timeEl.textContent = formatTime({ toDate: () => new Date(ts || Date.now()) });
-
-      meta.appendChild(authorEl);
-      meta.appendChild(aiBadge);
-      meta.appendChild(timeEl);
-
-      const textEl = document.createElement('div');
-      textEl.className = 'msg-text';
-      if (kind === 'reply' && text && text.indexOf('<ai-thinking>') === 0) {
-        textEl.innerHTML = '<span class="ai-thinking-dots"><span></span><span></span><span></span></span>';
-      } else {
-        textEl.textContent = text || '';
-      }
-
-      content.appendChild(meta);
-      content.appendChild(textEl);
-
-      row.appendChild(avatar);
-      row.appendChild(content);
-      return row;
-    }
-
-    function refreshAiRowsInFeed() {
-      // Drop existing AI rows (we re-render from aiHistory so they stay after Firebase updates)
-      messagesFeed.querySelectorAll('[data-ai-row="1"]').forEach(el => el.remove());
-      if (aiHistory.length === 0) return;
-      const frag = document.createDocumentFragment();
-      for (const entry of aiHistory) {
-        frag.appendChild(makeAiRow('question', entry.prompt, entry.ts));
-        if (entry.reply) frag.appendChild(makeAiRow('reply', entry.reply, entry.ts + 1));
-      }
-      messagesFeed.appendChild(frag);
-    }
-
-    async function askAiInline(prompt) {
-      const apiUrl = `https://nyapi.soon.it/api/chat?msg=${encodeURIComponent(prompt)}&model=${encodeURIComponent(NYAPI_AI_MODEL)}&key=${encodeURIComponent(NYAPI_GIPHY_KEY)}`;
-      await ensureProxySwReady();
-      let lastErr = null;
-      for (let attempt = 0; attempt < 3; attempt++) {
-        try {
-          aiInflight = new AbortController();
-          const res = await fetchWithTimeout(proxifyUrl(apiUrl), {
-            cache: 'no-store',
-            signal: aiInflight.signal
-          }, 60000);
-          if (!res.ok) throw new Error('HTTP ' + res.status);
-          const ct = (res.headers.get('content-type') || '').toLowerCase();
-          if (ct.includes('text/html')) throw new Error('Proxy returned HTML');
-          const data = await res.json();
-          if (!data || typeof data.reply !== 'string') throw new Error('Malformed response');
-          return data.reply;
-        } catch (err) {
-          if (err && err.name === 'AbortError') throw err;
-          lastErr = err;
-          await new Promise(r => setTimeout(r, 700 * (attempt + 1)));
-        }
-      }
-      throw lastErr || new Error('AI request failed');
-    }
-
-    async function handleAiCommand(prompt) {
-      const ts = Date.now();
-      const entry = { prompt, reply: '', ts, error: false };
-      aiHistory.push(entry);
-      saveAiHistory();
-      refreshAiRowsInFeed();
-      scrollToBottom();
-
-      try {
-        const reply = await askAiInline(prompt);
-        entry.reply = reply;
-        saveAiHistory();
-        refreshAiRowsInFeed();
-        scrollToBottom();
-      } catch (err) {
-        const msg = (err && err.name === 'AbortError')
-          ? 'AI request stopped.'
-          : 'AI is unreachable through the proxy. Try switching WISP in Settings → Proxy.';
-        entry.reply = msg;
-        entry.error = true;
-        saveAiHistory();
-        refreshAiRowsInFeed();
-        scrollToBottom();
-        showError('AI request failed.');
-      } finally {
-        aiInflight = null;
       }
     }
 
@@ -1982,7 +1792,6 @@
       }
 
       messagesFeed.replaceChildren(frag);
-      refreshAiRowsInFeed();
       if (shouldScroll) {
         hasInitialScroll = true;
         stickToBottom = true;
@@ -2141,19 +1950,6 @@
       const text = chatInput.value.trim();
       if (!text) return;
 
-      // /ai command: ask the AI inline (routed through the proxy, no Firebase write)
-      if (/^\/ai\b/i.test(text)) {
-        const prompt = text.replace(/^\/ai\s*/i, '').trim();
-        if (!prompt) {
-          showError('Usage: /ai <your question>');
-          return;
-        }
-        chatInput.value = '';
-        charCount.textContent = '0/100';
-        handleAiCommand(prompt);
-        return;
-      }
-
       if (text.length > 100) {
         showError('Messages are limited to 100 characters.');
         return;
@@ -2280,10 +2076,6 @@
     setInterval(renderOnlineUsers, 30000);
     // Global presence is managed by the parent shell (js/auth.js) so leaving Chat for a game keeps you Online
     renderOnlineUsers();
-
-    // Load saved /ai conversation history so it persists across reloads
-    aiHistory = loadAiHistory();
-    refreshAiRowsInFeed();
   </script>
 </body>
 

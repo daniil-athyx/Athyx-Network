@@ -39,11 +39,11 @@
 
     /* Top Bar */
     .ai-header {
-      height: 60px;
+      height: 54px;
       padding: 0 22px;
       display: flex;
       align-items: center;
-      justify-content: space-between;
+      justify-content: flex-end;
       gap: 14px;
       background: rgba(0, 0, 0, 0.55);
       backdrop-filter: blur(20px) saturate(180%);
@@ -415,19 +415,6 @@
 <body>
   <div class="ai-shell">
     <header class="ai-header">
-      <div class="ai-header-left">
-        <div class="ai-icon"><i class="fa-solid fa-robot"></i></div>
-        <div class="ai-title-block">
-          <div class="ai-title">
-            <span>Athyx AI</span>
-            <span class="ai-pill" id="modelPill">Gemini 2.5 Flash</span>
-          </div>
-          <div class="ai-sub">
-            <span class="live-dot" id="statusDot"></span>
-            <span id="statusText">Connected via proxy</span>
-          </div>
-        </div>
-      </div>
       <div class="ai-header-actions">
         <button type="button" class="ai-header-btn" id="newChatBtn" title="Start a new conversation">
           <i class="fa-solid fa-rotate-right"></i>
@@ -533,13 +520,8 @@
     const aiInput = document.getElementById('aiInput');
     const aiSendBtn = document.getElementById('aiSendBtn');
     const aiStatus = document.getElementById('aiStatus');
-    const statusText = document.getElementById('statusText');
-    const statusDot = document.getElementById('statusDot');
     const newChatBtn = document.getElementById('newChatBtn');
     const clearBtn = document.getElementById('clearBtn');
-    const modelPill = document.getElementById('modelPill');
-
-    modelPill.textContent = (AI_MODEL || 'AI').toUpperCase();
 
     // -------- Storage --------
     function loadHistory() {
@@ -559,14 +541,7 @@
     }
 
     // -------- UI helpers --------
-    function setStatus(text, level) {
-      statusText.textContent = text;
-      statusDot.style.background = level === 'error'
-        ? '#fca5a5'
-        : level === 'busy'
-          ? '#facc15'
-          : '#22c55e';
-    }
+    function setStatus() {}
 
     function showError(msg) {
       aiStatus.textContent = msg;

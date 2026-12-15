@@ -486,18 +486,156 @@
       color: var(--accent, #ffffff);
     }
 
-    .dm-sidebar-section {
-      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-      max-height: 40%;
+    .sidebar-switch-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      padding: 10px 10px 8px;
+      border-bottom: 1px solid var(--border, rgba(255, 255, 255, 0.1));
+      flex-shrink: 0;
+    }
+
+    .sidebar-switch-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.03);
+      color: var(--text-muted, #a1a1aa);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .sidebar-switch-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+    }
+
+    .sidebar-switch-btn.active {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.28);
+      color: #ffffff;
+    }
+
+    .sidebar-view {
       display: flex;
       flex-direction: column;
+      flex: 1;
       min-height: 0;
+      overflow: hidden;
+    }
+
+    .sidebar-view.hidden {
+      display: none;
+    }
+
+    .dm-search-wrap {
+      padding: 10px 10px 6px;
+      flex-shrink: 0;
+    }
+
+    .dm-search-input {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.04);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .dm-search-input:focus {
+      border-color: rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .dm-search-input::placeholder {
+      color: var(--text-muted, #a1a1aa);
+    }
+
+    .dm-section-label {
+      padding: 6px 14px 4px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted, #a1a1aa);
+      flex-shrink: 0;
+    }
+
+    .dm-scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0 0 10px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-hover, rgba(255, 255, 255, 0.14)) transparent;
+    }
+
+    .dm-empty {
+      padding: 14px 12px;
+      font-size: 12px;
+      color: var(--text-muted, #a1a1aa);
+      text-align: center;
     }
 
     .dm-list {
-      overflow-y: auto;
-      padding: 6px 8px 8px;
+      padding: 2px 8px 8px;
       display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .dm-item-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--surface-active, rgba(255, 255, 255, 0.12));
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      text-transform: uppercase;
+    }
+
+    .dm-item-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .dm-item-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: #ffffff;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .dm-item-preview {
+      font-size: 11px;
+      color: var(--text-muted, #a1a1aa);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
       flex-direction: column;
       gap: 2px;
       scrollbar-width: thin;
@@ -1130,24 +1268,40 @@
 
     <!-- Online Users & Private Messages Sidebar -->
     <aside class="online-panel" aria-label="Online Users and Direct Messages">
-      <div class="dm-sidebar-section" id="dmSection" style="display: none;">
+      <div class="sidebar-switch-bar" role="tablist" aria-label="Chat Mode Switcher">
+        <button type="button" class="sidebar-switch-btn active" id="switchGeneralBtn" role="tab" aria-selected="true">
+          <i class="fa-solid fa-hashtag"></i>
+          <span>General</span>
+        </button>
+        <button type="button" class="sidebar-switch-btn" id="switchDmsBtn" role="tab" aria-selected="false">
+          <i class="fa-solid fa-lock"></i>
+          <span>DMs</span>
+          <span class="online-badge" id="dmCountBadge">0</span>
+        </button>
+      </div>
+
+      <div class="sidebar-view" id="generalView">
         <div class="online-header">
           <div class="online-title">
-            <i class="fa-solid fa-lock" style="font-size:11px;color:var(--accent,#fff);"></i>
-            <span>Private Messages</span>
+            <span class="live-dot"></span>
+            <span>Online Users</span>
           </div>
-          <span class="online-badge" id="dmCountBadge">0</span>
+          <span class="online-badge" id="onlineCountBadge">1</span>
         </div>
-        <div class="dm-list" id="dmList"></div>
+        <div class="online-list" id="onlineList"></div>
       </div>
-      <div class="online-header">
-        <div class="online-title">
-          <span class="live-dot"></span>
-          <span>Online Users</span>
+
+      <div class="sidebar-view hidden" id="dmView">
+        <div class="dm-search-wrap">
+          <input type="text" class="dm-search-input" id="dmUserSearch" placeholder="Message someone..." autocomplete="off" />
         </div>
-        <span class="online-badge" id="onlineCountBadge">1</span>
+        <div class="dm-scroll-area">
+          <div class="dm-section-label">Conversations</div>
+          <div class="dm-list" id="dmList"></div>
+          <div class="dm-section-label">Start a DM</div>
+          <div class="dm-list" id="dmPeopleList"></div>
+        </div>
       </div>
-      <div class="online-list" id="onlineList"></div>
     </aside>
   </div>
 
@@ -1266,7 +1420,12 @@
     const backToGlobalBtn = document.getElementById('backToGlobalBtn');
     const panelIcon = document.getElementById('panelIcon');
     const panelTitle = document.getElementById('panelTitle');
-    const dmSection = document.getElementById('dmSection');
+    const switchGeneralBtn = document.getElementById('switchGeneralBtn');
+    const switchDmsBtn = document.getElementById('switchDmsBtn');
+    const generalView = document.getElementById('generalView');
+    const dmView = document.getElementById('dmView');
+    const dmUserSearch = document.getElementById('dmUserSearch');
+    const dmPeopleList = document.getElementById('dmPeopleList');
     const dmCountBadge = document.getElementById('dmCountBadge');
     const dmList = document.getElementById('dmList');
 
@@ -1275,6 +1434,46 @@
     let dmThreadsUnsub = null;
     let dmThreadsList = [];
     let lastDmMessageDocs = [];
+    let sidebarMode = 'general';
+    const knownUsersMap = new Map();
+
+    function getUserRoleRank(uid, name) {
+      if (isUserOwner(uid, name)) return 0;
+      if (isUserAdmin(uid, name)) return 1;
+      return 2;
+    }
+
+    function setSidebarMode(mode, keepDmOpen = false) {
+      sidebarMode = mode === 'dms' ? 'dms' : 'general';
+      const isDms = sidebarMode === 'dms';
+      if (switchGeneralBtn) {
+        switchGeneralBtn.classList.toggle('active', !isDms);
+        switchGeneralBtn.setAttribute('aria-selected', String(!isDms));
+      }
+      if (switchDmsBtn) {
+        switchDmsBtn.classList.toggle('active', isDms);
+        switchDmsBtn.setAttribute('aria-selected', String(isDms));
+      }
+      if (generalView) generalView.classList.toggle('hidden', isDms);
+      if (dmView) dmView.classList.toggle('hidden', !isDms);
+      if (!isDms && !keepDmOpen && activeDm) {
+        closeDm(false);
+      }
+      if (isDms) {
+        renderDmList();
+        renderDmPeopleList();
+      }
+    }
+
+    if (switchGeneralBtn) {
+      switchGeneralBtn.addEventListener('click', () => setSidebarMode('general', false));
+    }
+    if (switchDmsBtn) {
+      switchDmsBtn.addEventListener('click', () => setSidebarMode('dms', true));
+    }
+    if (dmUserSearch) {
+      dmUserSearch.addEventListener('input', () => renderDmPeopleList());
+    }
 
     function getDmIdentity() {
       const name = getDisplayUsername();
@@ -1288,14 +1487,12 @@
     }
 
     function renderDmList() {
-      if (!dmSection || !dmList || !dmCountBadge) return;
+      if (!dmList || !dmCountBadge) return;
       dmCountBadge.textContent = String(dmThreadsList.length);
       if (dmThreadsList.length === 0) {
-        dmSection.style.display = 'none';
-        dmList.replaceChildren();
+        dmList.innerHTML = '<div class="dm-empty">No private conversations yet. Pick someone below to start one!</div>';
         return;
       }
-      dmSection.style.display = 'flex';
       const myId = getDmIdentity().uid;
       const frag = document.createDocumentFragment();
       for (const t of dmThreadsList) {
@@ -1310,7 +1507,14 @@
         meta.className = 'dm-item-meta';
         const nameEl = document.createElement('div');
         nameEl.className = 'dm-item-name';
-        nameEl.textContent = peerName;
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = peerName;
+        nameEl.appendChild(nameSpan);
+        if (isUserOwner(peerUid, peerName)) {
+          nameEl.appendChild(createOwnerBadge());
+        } else if (isUserAdmin(peerUid, peerName)) {
+          nameEl.appendChild(createAdminBadge());
+        }
         const prevEl = document.createElement('div');
         prevEl.className = 'dm-item-preview';
         prevEl.textContent = t.lastMessage || 'Private conversation';
@@ -1322,6 +1526,80 @@
         frag.appendChild(item);
       }
       dmList.replaceChildren(frag);
+    }
+
+    function renderDmPeopleList() {
+      if (!dmPeopleList) return;
+      const myUid = currentAuthUser?.uid || '';
+      const myName = getDisplayUsername();
+      const myKey = myUid || `name:${myName.toLowerCase()}`;
+      const q = String(dmUserSearch?.value || '').trim().toLowerCase();
+
+      const merged = new Map();
+      const addCandidate = (name, uid, isOnline) => {
+        if (!name) return;
+        const normKey = uid || `name:${name.toLowerCase()}`;
+        if (normKey === myKey || name.toLowerCase() === myName.toLowerCase()) return;
+        const prev = merged.get(normKey);
+        merged.set(normKey, {
+          key: normKey,
+          uid: uid || prev?.uid || '',
+          name,
+          isOnline: Boolean(isOnline || prev?.isOnline)
+        });
+      };
+
+      for (const v of onlineUsersMap.values()) addCandidate(v.name, v.uid, true);
+      for (const v of presenceUsersMap.values()) addCandidate(v.name, v.uid, true);
+      for (const v of knownUsersMap.values()) addCandidate(v.name, v.uid, false);
+
+      let list = Array.from(merged.values());
+      if (q) {
+        list = list.filter(u => u.name.toLowerCase().includes(q));
+      }
+
+      list.sort((a, b) => {
+        const rankDiff = getUserRoleRank(a.uid, a.name) - getUserRoleRank(b.uid, b.name);
+        if (rankDiff !== 0) return rankDiff;
+        if (a.isOnline !== b.isOnline) return a.isOnline ? -1 : 1;
+        return a.name.localeCompare(b.name);
+      });
+
+      if (list.length === 0) {
+        dmPeopleList.innerHTML = `<div class="dm-empty">${q ? 'No matching users found.' : 'No other users available yet.'}</div>`;
+        return;
+      }
+
+      const frag = document.createDocumentFragment();
+      for (const u of list.slice(0, 40)) {
+        const item = document.createElement('div');
+        item.className = 'dm-item';
+        const av = document.createElement('div');
+        av.className = 'dm-item-avatar';
+        av.textContent = u.name.charAt(0).toUpperCase() || '?';
+        const meta = document.createElement('div');
+        meta.className = 'dm-item-meta';
+        const nameEl = document.createElement('div');
+        nameEl.className = 'dm-item-name';
+        const nameSpan = document.createElement('span');
+        nameSpan.textContent = u.name;
+        nameEl.appendChild(nameSpan);
+        if (isUserOwner(u.uid, u.name)) {
+          nameEl.appendChild(createOwnerBadge());
+        } else if (isUserAdmin(u.uid, u.name)) {
+          nameEl.appendChild(createAdminBadge());
+        }
+        const statusEl = document.createElement('div');
+        statusEl.className = 'dm-item-preview';
+        statusEl.textContent = u.isOnline ? 'Online · Click to DM' : 'Click to DM';
+        meta.appendChild(nameEl);
+        meta.appendChild(statusEl);
+        item.appendChild(av);
+        item.appendChild(meta);
+        item.onclick = () => openDmWith(u.uid || u.key, u.name);
+        frag.appendChild(item);
+      }
+      dmPeopleList.replaceChildren(frag);
     }
 
     function startDmThreadsListener() {
@@ -1372,6 +1650,7 @@
       if (panelIcon) panelIcon.textContent = '@';
       if (panelTitle) panelTitle.textContent = `dm-${cleanPeerName}`;
       chatInput.placeholder = `Message @${cleanPeerName} (Private)...`;
+      setSidebarMode('dms', true);
       renderDmList();
 
       messagesFeed.innerHTML = `
@@ -1397,7 +1676,7 @@
       );
     }
 
-    function closeDm() {
+    function closeDm(syncSidebar = true) {
       if (dmMessagesUnsub) {
         dmMessagesUnsub();
         dmMessagesUnsub = null;
@@ -1411,12 +1690,16 @@
       if (panelIcon) panelIcon.textContent = '#';
       if (panelTitle) panelTitle.textContent = 'global-chat';
       chatInput.placeholder = 'Message Athyx Chat...';
-      renderDmList();
+      if (syncSidebar && sidebarMode !== 'general') {
+        setSidebarMode('general', true);
+      } else {
+        renderDmList();
+      }
       renderMessages(lastMessageDocs);
     }
 
     if (backToGlobalBtn) {
-      backToGlobalBtn.addEventListener('click', closeDm);
+      backToGlobalBtn.addEventListener('click', () => closeDm(true));
     }
 
     const NYAPI_GIPHY_KEY = 'nyapi_live_3938fe1e2d93e6beb1d71b1b5df61b7b';
@@ -2107,6 +2390,8 @@
       }
 
       const users = Array.from(merged.values()).sort((a, b) => {
+        const rankDiff = getUserRoleRank(a.uid, a.name) - getUserRoleRank(b.uid, b.name);
+        if (rankDiff !== 0) return rankDiff;
         const aSelf = a.key === myKey || a.name.toLowerCase() === myName.toLowerCase();
         const bSelf = b.key === myKey || b.name.toLowerCase() === myName.toLowerCase();
         if (aSelf && !bSelf) return -1;
@@ -2176,6 +2461,9 @@
       }
 
       onlineList.replaceChildren(frag);
+      if (sidebarMode === 'dms') {
+        renderDmPeopleList();
+      }
     }
 
     async function ensureUserProfileDoc(user, nickname) {
@@ -2339,8 +2627,25 @@
         if (!activeDm && lastMessageDocs.length > 0) renderMessages(lastMessageDocs);
         else if (activeDm && lastDmMessageDocs.length > 0) renderMessages(lastDmMessageDocs);
         renderOnlineUsers();
+        renderDmList();
+        renderDmPeopleList();
       },
       (err) => console.warn('[Athyx Chat] Admins listener error:', err)
+    );
+
+    // Known users listener for DM search/picker
+    onSnapshot(
+      query(collection(db, 'users'), limit(150)),
+      (snap) => {
+        knownUsersMap.clear();
+        snap.forEach((docSnap) => {
+          const d = docSnap.data() || {};
+          const name = d.nickname || d.username || '';
+          if (name) knownUsersMap.set(docSnap.id, { name, uid: docSnap.id });
+        });
+        renderDmPeopleList();
+      },
+      (err) => console.warn('[Athyx Chat] Users directory listener error:', err)
     );
 
     // Real-time messages listener

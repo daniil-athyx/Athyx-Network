@@ -1667,11 +1667,7 @@
         } else if (isUserAdmin(u.uid, u.name)) {
           nameEl.appendChild(createAdminBadge());
         }
-        const statusEl = document.createElement('div');
-        statusEl.className = 'dm-item-preview';
-        statusEl.textContent = u.isOnline ? 'Online · Click to DM' : 'Click to DM';
         meta.appendChild(nameEl);
-        meta.appendChild(statusEl);
         item.appendChild(av);
         item.appendChild(meta);
         item.onclick = () => {

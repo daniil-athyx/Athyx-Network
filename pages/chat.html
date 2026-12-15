@@ -468,6 +468,91 @@
       background: var(--surface-hover, rgba(255, 255, 255, 0.06));
     }
 
+    .online-item.dm-clickable {
+      cursor: pointer;
+    }
+
+    .online-dm-hint {
+      margin-left: auto;
+      color: var(--text-muted, #a1a1aa);
+      font-size: 12px;
+      opacity: 0;
+      transition: opacity 0.14s ease, color 0.14s ease;
+      flex-shrink: 0;
+    }
+
+    .online-item.dm-clickable:hover .online-dm-hint {
+      opacity: 1;
+      color: var(--accent, #ffffff);
+    }
+
+    .dm-sidebar-section {
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      max-height: 40%;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .dm-list {
+      overflow-y: auto;
+      padding: 6px 8px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-hover, rgba(255, 255, 255, 0.14)) transparent;
+    }
+
+    .dm-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      background: transparent;
+      color: inherit;
+      font-family: inherit;
+      text-align: left;
+      width: 100%;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .dm-item:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .dm-item.active {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
+    .dm-back-btn {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .dm-back-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+
+    .dm-back-btn.visible {
+      display: inline-flex;
+    }
+
     .online-avatar-wrap {
       position: relative;
       width: 32px;
@@ -979,8 +1064,12 @@
     <section class="chat-panel" aria-label="Athyx Global Chat">
       <header class="panel-header">
         <div class="panel-title-wrap">
-          <div class="panel-icon"><i class="fa-solid fa-hashtag"></i></div>
-          <div class="panel-title">global-chat</div>
+          <button type="button" class="dm-back-btn" id="backToGlobalBtn" title="Back to Global Chat">
+            <i class="fa-solid fa-arrow-left"></i>
+            <span>Global</span>
+          </button>
+          <div class="panel-icon" id="panelIcon"><i class="fa-solid fa-hashtag"></i></div>
+          <div class="panel-title" id="panelTitle">global-chat</div>
           <div class="header-divider"></div>
           <div class="panel-sub">
             <span class="live-dot"></span>
@@ -1039,8 +1128,18 @@
       </div>
     </section>
 
-    <!-- Online Users Sidebar (Only on Chat Page) -->
-    <aside class="online-panel" aria-label="Online Users">
+    <!-- Online Users & Private Messages Sidebar -->
+    <aside class="online-panel" aria-label="Online Users and Direct Messages">
+      <div class="dm-sidebar-section" id="dmSection" style="display: none;">
+        <div class="online-header">
+          <div class="online-title">
+            <i class="fa-solid fa-lock" style="font-size:11px;color:var(--accent,#fff);"></i>
+            <span>Private Messages</span>
+          </div>
+          <span class="online-badge" id="dmCountBadge">0</span>
+        </div>
+        <div class="dm-list" id="dmList"></div>
+      </div>
       <div class="online-header">
         <div class="online-title">
           <span class="live-dot"></span>
@@ -1082,7 +1181,7 @@
       arrayUnion,
       arrayRemove
     } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
-    import { firebaseConfig } from './chat-config.js';
+    import { firebaseConfig, dmFirebaseConfig } from './chat-config.js';
 
     // Restore Firebase localStorage auth key from backup before initializing Auth
     const FB_AUTH_LS_KEY = `firebase:authUser:${firebaseConfig.apiKey}:[DEFAULT]`;
@@ -1105,6 +1204,10 @@
       setPersistence(auth, browserLocalPersistence).catch(() => {});
     }
     const db = getFirestore(app);
+
+    // Second dedicated Firebase project/database ONLY for Private Messages (DMs)
+    const dmApp = getApps().find(a => a.name === 'dmApp') || initializeApp(dmFirebaseConfig, 'dmApp');
+    const dmDb = getFirestore(dmApp);
 
     function readLocalPersistCred() {
       try {
@@ -1160,6 +1263,161 @@
     const gifSearchInput = document.getElementById('gifSearchInput');
     const gifCloseBtn = document.getElementById('gifCloseBtn');
     const gifGrid = document.getElementById('gifGrid');
+    const backToGlobalBtn = document.getElementById('backToGlobalBtn');
+    const panelIcon = document.getElementById('panelIcon');
+    const panelTitle = document.getElementById('panelTitle');
+    const dmSection = document.getElementById('dmSection');
+    const dmCountBadge = document.getElementById('dmCountBadge');
+    const dmList = document.getElementById('dmList');
+
+    let activeDm = null;
+    let dmMessagesUnsub = null;
+    let dmThreadsUnsub = null;
+    let dmThreadsList = [];
+    let lastDmMessageDocs = [];
+
+    function getDmIdentity() {
+      const name = getDisplayUsername();
+      const uid = currentAuthUser?.uid || `name:${name.toLowerCase()}`;
+      return { uid, name };
+    }
+
+    function buildThreadId(a, b) {
+      const pair = [String(a || '').trim(), String(b || '').trim()].sort();
+      return `${pair[0]}__${pair[1]}`.replace(/[\/\\.#$\[\]]+/g, '_');
+    }
+
+    function renderDmList() {
+      if (!dmSection || !dmList || !dmCountBadge) return;
+      dmCountBadge.textContent = String(dmThreadsList.length);
+      if (dmThreadsList.length === 0) {
+        dmSection.style.display = 'none';
+        dmList.replaceChildren();
+        return;
+      }
+      dmSection.style.display = 'flex';
+      const myId = getDmIdentity().uid;
+      const frag = document.createDocumentFragment();
+      for (const t of dmThreadsList) {
+        const peerUid = (t.participants || []).find(p => p !== myId) || '';
+        const peerName = (t.participantNames && peerUid && t.participantNames[peerUid]) || 'Member';
+        const item = document.createElement('div');
+        item.className = 'dm-item' + (activeDm && activeDm.threadId === t.id ? ' active' : '');
+        const av = document.createElement('div');
+        av.className = 'dm-item-avatar';
+        av.textContent = peerName.charAt(0).toUpperCase() || '?';
+        const meta = document.createElement('div');
+        meta.className = 'dm-item-meta';
+        const nameEl = document.createElement('div');
+        nameEl.className = 'dm-item-name';
+        nameEl.textContent = peerName;
+        const prevEl = document.createElement('div');
+        prevEl.className = 'dm-item-preview';
+        prevEl.textContent = t.lastMessage || 'Private conversation';
+        meta.appendChild(nameEl);
+        meta.appendChild(prevEl);
+        item.appendChild(av);
+        item.appendChild(meta);
+        item.onclick = () => openDmWith(peerUid, peerName);
+        frag.appendChild(item);
+      }
+      dmList.replaceChildren(frag);
+    }
+
+    function startDmThreadsListener() {
+      if (dmThreadsUnsub) {
+        dmThreadsUnsub();
+        dmThreadsUnsub = null;
+      }
+      const { uid } = getDmIdentity();
+      if (!uid) return;
+      const q = query(collection(dmDb, 'dm_threads'), where('participants', 'array-contains', uid));
+      dmThreadsUnsub = onSnapshot(
+        q,
+        (snap) => {
+          const list = [];
+          snap.forEach((d) => {
+            const data = d.data() || {};
+            list.push({ id: d.id, ...data });
+          });
+          list.sort((a, b) => {
+            const ta = a.updatedAt?.toMillis ? a.updatedAt.toMillis() : 0;
+            const tb = b.updatedAt?.toMillis ? b.updatedAt.toMillis() : 0;
+            return tb - ta;
+          });
+          dmThreadsList = list;
+          renderDmList();
+        },
+        (err) => console.warn('[Athyx DM] Threads listener error:', err)
+      );
+    }
+
+    function openDmWith(peerUid, peerName) {
+      const me = getDmIdentity();
+      const targetUid = String(peerUid || '').trim() || `name:${String(peerName || 'member').toLowerCase()}`;
+      if (!targetUid || targetUid === me.uid) return;
+      const cleanPeerName = String(peerName || 'Member').slice(0, 24);
+      const threadId = buildThreadId(me.uid, targetUid);
+
+      if (dmMessagesUnsub) {
+        dmMessagesUnsub();
+        dmMessagesUnsub = null;
+      }
+      activeDm = { threadId, peerKey: targetUid, peerName: cleanPeerName };
+      setActiveReply(null);
+      hasInitialScroll = false;
+      stickToBottom = true;
+
+      if (backToGlobalBtn) backToGlobalBtn.style.display = 'inline-flex';
+      if (panelIcon) panelIcon.textContent = '@';
+      if (panelTitle) panelTitle.textContent = `dm-${cleanPeerName}`;
+      chatInput.placeholder = `Message @${cleanPeerName} (Private)...`;
+      renderDmList();
+
+      messagesFeed.innerHTML = `
+        <div class="empty-state">
+          <i class="fa-solid fa-lock"></i>
+          <span>Loading private messages with ${cleanPeerName}...</span>
+        </div>`;
+
+      const dmMsgsQuery = query(
+        collection(dmDb, 'dm_threads', threadId, 'messages'),
+        orderBy('createdAt', 'desc'),
+        limit(80)
+      );
+      dmMessagesUnsub = onSnapshot(
+        dmMsgsQuery,
+        (snap) => {
+          lastDmMessageDocs = snap.docs;
+          if (activeDm && activeDm.threadId === threadId) {
+            renderMessages(lastDmMessageDocs);
+          }
+        },
+        (err) => console.warn('[Athyx DM] Messages listener error:', err)
+      );
+    }
+
+    function closeDm() {
+      if (dmMessagesUnsub) {
+        dmMessagesUnsub();
+        dmMessagesUnsub = null;
+      }
+      activeDm = null;
+      lastDmMessageDocs = [];
+      setActiveReply(null);
+      hasInitialScroll = false;
+      stickToBottom = true;
+      if (backToGlobalBtn) backToGlobalBtn.style.display = 'none';
+      if (panelIcon) panelIcon.textContent = '#';
+      if (panelTitle) panelTitle.textContent = 'global-chat';
+      chatInput.placeholder = 'Message Athyx Chat...';
+      renderDmList();
+      renderMessages(lastMessageDocs);
+    }
+
+    if (backToGlobalBtn) {
+      backToGlobalBtn.addEventListener('click', closeDm);
+    }
 
     const NYAPI_GIPHY_KEY = 'nyapi_live_3938fe1e2d93e6beb1d71b1b5df61b7b';
     let gifSearchTimer = null;
@@ -1435,16 +1693,35 @@
         : null;
       const sendNow = async (u) => {
         await ensureUserProfileDoc(u, nickname);
-        const msgPayload = {
-          text: '',
-          gifUrl,
-          gifTitle: String(gifTitle || 'GIF').slice(0, 80),
-          nickname,
-          userId: u.uid,
-          createdAt: serverTimestamp()
-        };
-        if (replyPayload) msgPayload.replyTo = replyPayload;
-        await addDoc(collection(db, 'messages'), msgPayload);
+        if (activeDm) {
+          const me = getDmIdentity();
+          const threadRef = doc(dmDb, 'dm_threads', activeDm.threadId);
+          await setDoc(threadRef, {
+            participants: [me.uid, activeDm.peerKey].sort(),
+            participantNames: { [me.uid]: nickname, [activeDm.peerKey]: activeDm.peerName },
+            lastMessage: `[GIF] ${String(gifTitle || 'GIF').slice(0, 60)}`,
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+          await addDoc(collection(dmDb, 'dm_threads', activeDm.threadId, 'messages'), {
+            text: '',
+            gifUrl,
+            gifTitle: String(gifTitle || 'GIF').slice(0, 80),
+            senderUid: me.uid,
+            senderName: nickname,
+            createdAt: serverTimestamp()
+          });
+        } else {
+          const msgPayload = {
+            text: '',
+            gifUrl,
+            gifTitle: String(gifTitle || 'GIF').slice(0, 80),
+            nickname,
+            userId: u.uid,
+            createdAt: serverTimestamp()
+          };
+          if (replyPayload) msgPayload.replyTo = replyPayload;
+          await addDoc(collection(db, 'messages'), msgPayload);
+        }
       };
       try {
         try {
@@ -1637,12 +1914,14 @@
       const myUid = currentAuthUser?.uid || '';
       const myName = getDisplayUsername().toLowerCase();
 
+      const isDmMode = Boolean(activeDm);
       for (const snap of items) {
         const msgId = snap.id;
         const data = snap.data() || {};
-        const author = String(data.nickname || 'Member');
+        const msgUid = isDmMode ? (data.senderUid || '') : (data.userId || '');
+        const author = String((isDmMode ? data.senderName : data.nickname) || 'Member');
         const text = String(data.text || '');
-        const isOwn = (myUid && data.userId === myUid) || author.toLowerCase() === myName;
+        const isOwn = (myUid && msgUid === myUid) || author.toLowerCase() === myName;
 
         const row = document.createElement('div');
         row.className = 'msg-row' + (isOwn ? ' own' : '') + (openPickerMsgId === msgId ? ' picker-open' : '');
@@ -1691,9 +1970,9 @@
         textEl.textContent = text;
 
         meta.appendChild(authorEl);
-        if (isUserOwner(data.userId, author)) {
+        if (isUserOwner(msgUid, author)) {
           meta.appendChild(createOwnerBadge());
-        } else if (isUserAdmin(data.userId, author)) {
+        } else if (isUserAdmin(msgUid, author)) {
           meta.appendChild(createAdminBadge());
         }
         meta.appendChild(timeEl);
@@ -1787,7 +2066,9 @@
 
         row.appendChild(avatar);
         row.appendChild(content);
-        row.appendChild(actions);
+        if (!isDmMode) {
+          row.appendChild(actions);
+        }
         frag.appendChild(row);
       }
 
@@ -1841,7 +2122,11 @@
       for (const u of users) {
         const isSelf = u.key === myKey || u.name.toLowerCase() === myName.toLowerCase();
         const row = document.createElement('div');
-        row.className = 'online-item' + (isSelf ? ' self' : '');
+        row.className = 'online-item' + (isSelf ? ' self' : ' dm-clickable');
+        if (!isSelf) {
+          row.title = `Message ${u.name} privately`;
+          row.onclick = () => openDmWith(u.uid || u.key, u.name);
+        }
 
         const avWrap = document.createElement('div');
         avWrap.className = 'online-avatar-wrap';
@@ -1881,6 +2166,12 @@
         meta.appendChild(statusEl);
         row.appendChild(avWrap);
         row.appendChild(meta);
+        if (!isSelf) {
+          const dmHint = document.createElement('i');
+          dmHint.className = 'fa-regular fa-comment-dots online-dm-hint';
+          dmHint.setAttribute('aria-hidden', 'true');
+          row.appendChild(dmHint);
+        }
         frag.appendChild(row);
       }
 
@@ -1972,14 +2263,31 @@
       sendBtn.disabled = true;
       const sendNow = async (u) => {
         await ensureUserProfileDoc(u, nickname);
-        const msgPayload = {
-          text,
-          nickname,
-          userId: u.uid,
-          createdAt: serverTimestamp()
-        };
-        if (replyPayload) msgPayload.replyTo = replyPayload;
-        await addDoc(collection(db, 'messages'), msgPayload);
+        if (activeDm) {
+          const me = getDmIdentity();
+          const threadRef = doc(dmDb, 'dm_threads', activeDm.threadId);
+          await setDoc(threadRef, {
+            participants: [me.uid, activeDm.peerKey].sort(),
+            participantNames: { [me.uid]: nickname, [activeDm.peerKey]: activeDm.peerName },
+            lastMessage: text,
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+          await addDoc(collection(dmDb, 'dm_threads', activeDm.threadId, 'messages'), {
+            text,
+            senderUid: me.uid,
+            senderName: nickname,
+            createdAt: serverTimestamp()
+          });
+        } else {
+          const msgPayload = {
+            text,
+            nickname,
+            userId: u.uid,
+            createdAt: serverTimestamp()
+          };
+          if (replyPayload) msgPayload.replyTo = replyPayload;
+          await addDoc(collection(db, 'messages'), msgPayload);
+        }
       };
       try {
         try {
@@ -2013,6 +2321,7 @@
         statusBanner.classList.remove('visible');
       }
       renderOnlineUsers();
+      startDmThreadsListener();
       if (heartbeatTimer) clearInterval(heartbeatTimer);
       sendPresence(true);
       heartbeatTimer = setInterval(() => {
@@ -2027,7 +2336,8 @@
         adminUids.clear();
         adminUids.add(ROOT_ADMIN_UID);
         snap.forEach((docSnap) => adminUids.add(docSnap.id));
-        if (lastMessageDocs.length > 0) renderMessages(lastMessageDocs);
+        if (!activeDm && lastMessageDocs.length > 0) renderMessages(lastMessageDocs);
+        else if (activeDm && lastDmMessageDocs.length > 0) renderMessages(lastDmMessageDocs);
         renderOnlineUsers();
       },
       (err) => console.warn('[Athyx Chat] Admins listener error:', err)
@@ -2038,7 +2348,9 @@
       query(collection(db, 'messages'), orderBy('createdAt', 'desc'), limit(80)),
       (snap) => {
         lastMessageDocs = snap.docs;
-        renderMessages(lastMessageDocs);
+        if (!activeDm) {
+          renderMessages(lastMessageDocs);
+        }
       },
       (err) => console.warn('[Athyx Chat] Messages listener error:', err)
     );
@@ -2076,6 +2388,7 @@
     setInterval(renderOnlineUsers, 30000);
     // Global presence is managed by the parent shell (js/auth.js) so leaving Chat for a game keeps you Online
     renderOnlineUsers();
+    startDmThreadsListener();
   </script>
 </body>
 

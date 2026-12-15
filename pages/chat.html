@@ -535,8 +535,54 @@
       display: none;
     }
 
+    .dm-plus-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+    }
+
+    .dm-plus-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .dm-plus-btn.active {
+      background: #ffffff;
+      color: #000000;
+      border-color: #ffffff;
+    }
+
+    .new-dm-panel {
+      display: flex;
+      flex-direction: column;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.02);
+      max-height: 62%;
+      min-height: 0;
+      flex-shrink: 0;
+    }
+
+    .new-dm-panel.hidden {
+      display: none;
+    }
+
+    .new-dm-panel .dm-list {
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: var(--border-hover, rgba(255, 255, 255, 0.14)) transparent;
+    }
+
     .dm-search-wrap {
-      padding: 10px 10px 6px;
+      padding: 8px 10px 6px;
       flex-shrink: 0;
     }
 
@@ -1292,14 +1338,23 @@
       </div>
 
       <div class="sidebar-view hidden" id="dmView">
-        <div class="dm-search-wrap">
-          <input type="text" class="dm-search-input" id="dmUserSearch" placeholder="Message someone..." autocomplete="off" />
+        <div class="online-header">
+          <div class="online-title">
+            <i class="fa-solid fa-lock" style="font-size:11px;color:var(--accent,#fff);"></i>
+            <span>Direct Messages</span>
+          </div>
+          <button type="button" class="dm-plus-btn" id="newDmBtn" title="New DM">
+            <i class="fa-solid fa-plus"></i>
+          </button>
+        </div>
+        <div class="new-dm-panel hidden" id="newDmPanel">
+          <div class="dm-search-wrap">
+            <input type="text" class="dm-search-input" id="dmUserSearch" placeholder="Type username..." autocomplete="off" />
+          </div>
+          <div class="dm-list" id="dmPeopleList"></div>
         </div>
         <div class="dm-scroll-area">
-          <div class="dm-section-label">Conversations</div>
           <div class="dm-list" id="dmList"></div>
-          <div class="dm-section-label">Start a DM</div>
-          <div class="dm-list" id="dmPeopleList"></div>
         </div>
       </div>
     </aside>
@@ -1426,6 +1481,8 @@
     const dmView = document.getElementById('dmView');
     const dmUserSearch = document.getElementById('dmUserSearch');
     const dmPeopleList = document.getElementById('dmPeopleList');
+    const newDmBtn = document.getElementById('newDmBtn');
+    const newDmPanel = document.getElementById('newDmPanel');
     const dmCountBadge = document.getElementById('dmCountBadge');
     const dmList = document.getElementById('dmList');
 
@@ -1435,7 +1492,24 @@
     let dmThreadsList = [];
     let lastDmMessageDocs = [];
     let sidebarMode = 'general';
+    let newDmOpen = false;
     const knownUsersMap = new Map();
+
+    function setNewDmOpen(open) {
+      newDmOpen = Boolean(open);
+      if (newDmPanel) newDmPanel.classList.toggle('hidden', !newDmOpen);
+      if (newDmBtn) newDmBtn.classList.toggle('active', newDmOpen);
+      if (newDmOpen) {
+        renderDmPeopleList();
+        if (dmUserSearch) setTimeout(() => dmUserSearch.focus(), 20);
+      } else if (dmUserSearch) {
+        dmUserSearch.value = '';
+      }
+    }
+
+    if (newDmBtn) {
+      newDmBtn.addEventListener('click', () => setNewDmOpen(!newDmOpen));
+    }
 
     function getUserRoleRank(uid, name) {
       if (isUserOwner(uid, name)) return 0;
@@ -1461,7 +1535,9 @@
       }
       if (isDms) {
         renderDmList();
-        renderDmPeopleList();
+        if (newDmOpen) renderDmPeopleList();
+      } else {
+        setNewDmOpen(false);
       }
     }
 
@@ -1490,7 +1566,7 @@
       if (!dmList || !dmCountBadge) return;
       dmCountBadge.textContent = String(dmThreadsList.length);
       if (dmThreadsList.length === 0) {
-        dmList.innerHTML = '<div class="dm-empty">No private conversations yet. Pick someone below to start one!</div>';
+        dmList.innerHTML = '<div class="dm-empty">No DMs yet. Press + to message someone.</div>';
         return;
       }
       const myId = getDmIdentity().uid;
@@ -1571,7 +1647,7 @@
       }
 
       const frag = document.createDocumentFragment();
-      for (const u of list.slice(0, 40)) {
+      for (const u of list) {
         const item = document.createElement('div');
         item.className = 'dm-item';
         const av = document.createElement('div');
@@ -1596,7 +1672,10 @@
         meta.appendChild(statusEl);
         item.appendChild(av);
         item.appendChild(meta);
-        item.onclick = () => openDmWith(u.uid || u.key, u.name);
+        item.onclick = () => {
+          setNewDmOpen(false);
+          openDmWith(u.uid || u.key, u.name);
+        };
         frag.appendChild(item);
       }
       dmPeopleList.replaceChildren(frag);

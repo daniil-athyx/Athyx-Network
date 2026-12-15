@@ -1809,7 +1809,7 @@
 
       const cleanDefaultWisp = "wss://wisp-us-east-backup.plutoniumnet.work/";
       let currentSavedWisp = localStorage.getItem("proxServer");
-      if (currentSavedWisp && (currentSavedWisp.includes("baylib.top") || currentSavedWisp.includes("gointospace.app") || currentSavedWisp.includes("kidsprep"))) {
+      if (currentSavedWisp && (currentSavedWisp.includes("baylib.top") || currentSavedWisp.includes("gointospace.app") || currentSavedWisp.includes("kidsprep") || currentSavedWisp.includes("girlspreples.org") || currentSavedWisp.includes("mercurywork.shop") || currentSavedWisp.includes("akmalsunriseschool.com"))) {
         localStorage.removeItem("proxServer");
         currentSavedWisp = null;
       }
@@ -1846,6 +1846,7 @@
           navigator.serviceWorker.addEventListener('message', (ev) => {
             if (ev.data && ev.data.type === 'wispAutoRotated' && ev.data.wispurl) {
               if (typeof _CONFIG !== 'undefined') _CONFIG.wispurl = ev.data.wispurl;
+              try { localStorage.setItem('proxServer', ev.data.wispurl); } catch (_) {}
             }
           });
         }).catch(e => console.warn(e));

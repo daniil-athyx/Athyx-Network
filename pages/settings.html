@@ -1913,17 +1913,15 @@
     }
 
     // Wisp Management
-    const DEFAULT_WISP = "wss://girlspreples.org/wi/";
+    const DEFAULT_WISP = "wss://wisp-us-east-backup.plutoniumnet.work/";
     let DEFAULT_WISP_SERVERS = [
-      { name: "GirlsPrep Relay (Recommended)", url: "wss://girlspreples.org/wi/" },
-      { name: "Plutonium Primary", url: "wss://wisp.plutoniumnet.work/" },
-      { name: "Plutonium US-East", url: "wss://wisp-us-east-backup.plutoniumnet.work/" },
+      { name: "Plutonium US-East (Recommended)", url: "wss://wisp-us-east-backup.plutoniumnet.work/" },
       { name: "Plutonium US-West", url: "wss://wisp-us-west-backup.plutoniumnet.work/" },
-      { name: "Plutonium Europe", url: "wss://wisp-europe.plutoniumnet.work/" },
-      { name: "Mercury Workshop Relay", url: "wss://wisp.mercurywork.shop/" },
+      { name: "Tokyo Relay", url: "wss://tokyo.new-updates.info/wisp/" },
+      { name: "MathNest Relay", url: "wss://kidsmathnest.org/wisp/" },
       { name: "StudyNest Lab", url: "wss://studynestlab.org/sb/w/" },
-      { name: "Sunrise School Relay", url: "wss://akmalsunriseschool.com/wisp/" },
-      { name: "MathNest Relay", url: "wss://kidsmathnest.org/wisp/" }
+      { name: "Plutonium Primary", url: "wss://wisp.plutoniumnet.work/" },
+      { name: "Plutonium Europe", url: "wss://wisp-europe.plutoniumnet.work/" }
     ];
 
     function getStoredWisps() {
@@ -2637,7 +2635,7 @@
       } catch (_) { }
 
       if (!defaultUrls.length) {
-        defaultUrls = ["wss://girlspreples.org/wi/"];
+        defaultUrls = ["wss://wisp-us-east-backup.plutoniumnet.work/"];
       }
 
       const customUrls = getCustomWispServers();

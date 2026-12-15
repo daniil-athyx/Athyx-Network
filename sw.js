@@ -225,13 +225,16 @@ function isInternalSiteAsset(pathname) {
 const FALLBACK_WISPS = [
     "wss://wisp-us-east-backup.plutoniumnet.work/",
     "wss://wisp-us-west-backup.plutoniumnet.work/",
-    "wss://kidsmathnest.org/wisp/",
     "wss://tokyo.new-updates.info/wisp/",
+    "wss://kidsmathnest.org/wisp/",
     "wss://studynestlab.org/sb/w/",
-    "wss://girlspreples.org/wi/",
-    "wss://wisp.plutoniumnet.work/",
-    "wss://wisp.mercurywork.shop/"
+    "wss://wisp.plutoniumnet.work/"
 ];
+const BROKEN_TLS_WISPS = ["girlspreples.org", "wisp.mercurywork.shop", "akmalsunriseschool.com"];
+function sanitizeWispUrl(url) {
+    if (!url || typeof url !== 'string') return '';
+    return BROKEN_TLS_WISPS.some(bad => url.includes(bad)) ? FALLBACK_WISPS[0] : url;
+}
 let wispFallbackIndex = 0;
 
 function withIframeSafeHeaders(headersObj = {}) {
@@ -493,7 +496,7 @@ async function loadPersistedSwConfig() {
         if (res) {
             const saved = await res.json();
             if (saved && typeof saved === 'object') {
-                if (saved.wispurl && !wispConfig.wispurl) wispConfig.wispurl = saved.wispurl;
+                if (saved.wispurl && !wispConfig.wispurl) wispConfig.wispurl = sanitizeWispUrl(saved.wispurl);
                 if (typeof saved.adblock === 'boolean' && typeof wispConfig.adblock !== 'boolean') wispConfig.adblock = saved.adblock;
                 if (typeof saved.userAgent === 'string' && !wispConfig.userAgent) wispConfig.userAgent = saved.userAgent;
             }
@@ -554,7 +557,7 @@ self.addEventListener("message", ({ data }) => {
     if (data && data.type === "config") {
         if (data.wispurl) {
             const oldWisp = wispConfig.wispurl;
-            wispConfig.wispurl = data.wispurl;
+            wispConfig.wispurl = sanitizeWispUrl(data.wispurl);
             if (resolveConfigReady) {
                 resolveConfigReady();
                 resolveConfigReady = null; // Ensure it only resolves once

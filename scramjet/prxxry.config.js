@@ -20,7 +20,10 @@ const DEAD_WISP_PATTERNS = [
   "kidsprepnest.org",
   "kidsprepglade.org",
   "new-server.baylib.top",
-  "gointospace.app"
+  "gointospace.app",
+  "girlspreples.org",
+  "wisp.mercurywork.shop",
+  "akmalsunriseschool.com"
 ];
 
 if (savedWisp && DEAD_WISP_PATTERNS.some(dead => savedWisp.includes(dead))) {

@@ -1631,7 +1631,7 @@
 
       let list = Array.from(merged.values());
       if (q) {
-        list = list.filter(u => u.name.toLowerCase().includes(q));
+        list = list.filter(u => u.name.toLowerCase().startsWith(q));
       }
 
       list.sort((a, b) => {

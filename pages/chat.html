@@ -640,6 +640,31 @@
       gap: 2px;
     }
 
+    .dm-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      background: transparent;
+      color: inherit;
+      font-family: inherit;
+      text-align: left;
+      width: 100%;
+      transition: background-color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .dm-item:hover {
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .dm-item.active {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+
     .dm-item-avatar {
       width: 30px;
       height: 30px;

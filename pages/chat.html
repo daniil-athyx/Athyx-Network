@@ -1629,10 +1629,12 @@
       for (const v of presenceUsersMap.values()) addCandidate(v.name, v.uid, true);
       for (const v of knownUsersMap.values()) addCandidate(v.name, v.uid, false);
 
-      let list = Array.from(merged.values());
-      if (q) {
-        list = list.filter(u => u.name.toLowerCase().startsWith(q));
+      let list = [];
+      if (!q) {
+        dmPeopleList.replaceChildren();
+        return;
       }
+      list = Array.from(merged.values()).filter(u => u.name.toLowerCase().startsWith(q));
 
       list.sort((a, b) => {
         const rankDiff = getUserRoleRank(a.uid, a.name) - getUserRoleRank(b.uid, b.name);

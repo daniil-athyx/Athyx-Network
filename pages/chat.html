@@ -127,19 +127,6 @@
       display: inline-block;
     }
 
-    .user-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: var(--accent-dim, rgba(255, 255, 255, 0.08));
-      border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
-      font-size: 12.5px;
-      font-weight: 600;
-      color: var(--text-main, #ffffff);
-    }
-
     /* Messages Feed (Discord Flat Stream) */
     .messages-feed {
       flex: 1;
@@ -1285,10 +1272,6 @@
             <span id="headerOnlineText">1 user online</span>
           </div>
         </div>
-        <div class="user-chip">
-          <span class="live-dot"></span>
-          <span id="currentUserBadge">Member</span>
-        </div>
       </header>
 
       <div class="messages-feed" id="messagesFeed">
@@ -1487,7 +1470,6 @@
     const onlineList = document.getElementById('onlineList');
     const onlineCountBadge = document.getElementById('onlineCountBadge');
     const headerOnlineText = document.getElementById('headerOnlineText');
-    const currentUserBadge = document.getElementById('currentUserBadge');
     const replyBar = document.getElementById('replyBar');
     const replyBarAuthor = document.getElementById('replyBarAuthor');
     const replyBarSnippet = document.getElementById('replyBarSnippet');
@@ -2471,8 +2453,6 @@
       const myUid = currentAuthUser?.uid || '';
       const myName = getDisplayUsername();
       const myKey = myUid || `name:${myName.toLowerCase()}`;
-
-      currentUserBadge.textContent = myName;
 
       const addEntry = (name, tsMs, uid) => {
         if (!name) return;

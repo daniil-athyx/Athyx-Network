@@ -1426,6 +1426,23 @@
     const dmApp = getApps().find(a => a.name === 'dmApp') || initializeApp(dmFirebaseConfig, 'dmApp');
     const dmDb = getFirestore(dmApp);
 
+    function enforceChatBanView() {
+      const shell = document.querySelector('.chat-page-shell');
+      if (shell) {
+        shell.innerHTML = '<div style="grid-column:1/-1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:32px;text-align:center;color:#fff;"><i class="fa-solid fa-ban" style="font-size:32px;color:#ef4444;"></i><h2 style="margin:0;font-size:18px;">Chat Disabled</h2><p style="margin:0;font-size:13.5px;color:#a1a1aa;max-width:380px;">You are banned and can only play games. Chat, statistics, and accounts are disabled.</p></div>';
+      }
+    }
+    try {
+      if (localStorage.getItem('athyx_banned_state')) {
+        enforceChatBanView();
+        throw new Error('ATHYX_BANNED');
+      }
+    } catch (e) {
+      if (e && e.message === 'ATHYX_BANNED') {
+        throw e;
+      }
+    }
+
     function readLocalPersistCred() {
       try {
         const enc = localStorage.getItem('athyx_persist_cred');

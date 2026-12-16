@@ -290,23 +290,76 @@ function setAdminUIVisible(isAdmin) {
   if (dockAdminBtn) dockAdminBtn.style.display = isAdmin ? 'inline-flex' : 'none';
 }
 
-function showPermabanScreen(reason, uid, deviceId) {
-  const overlay = document.getElementById('athyx-ban-screen');
-  const reasonEl = document.getElementById('athyx-ban-reason');
-  const metaEl = document.getElementById('athyx-ban-meta');
-  if (reasonEl) {
-    reasonEl.textContent = reason || 'Your account or device has been permanently banned from Athyx Network.';
+const BAN_STORAGE_KEY = 'athyx_banned_state';
+let isDeviceBanActive = false;
+
+function getStoredBanState() {
+  try {
+    const raw = localStorage.getItem(BAN_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && parsed.type ? parsed : null;
+  } catch (e) {
+    return null;
   }
-  if (metaEl) {
-    metaEl.textContent = `UUID: ${uid || 'N/A'}  •  Device: ${deviceId || 'N/A'}`;
+}
+
+function setStoredBanState(type, reason, uid, deviceId) {
+  try {
+    localStorage.setItem(BAN_STORAGE_KEY, JSON.stringify({
+      type: type || 'account',
+      reason: reason || 'You are banned and can only play games.',
+      uid: uid || '',
+      deviceId: deviceId || ''
+    }));
+  } catch (e) {}
+}
+
+function clearStoredBanState() {
+  try { localStorage.removeItem(BAN_STORAGE_KEY); } catch (e) {}
+}
+
+function clearBannedUserStats() {
+  try {
+    localStorage.removeItem('athyx_game_stats');
+    localStorage.removeItem('athyx_points');
+  } catch (e) {}
+}
+
+function applyBanRestrictionsUI() {
+  const banned = isDeviceBanActive || Boolean(getStoredBanState());
+  document.documentElement.classList.toggle('athyx-user-banned', banned);
+  const chatDockBtn = document.querySelector('.nav-app-btn[data-tab="chat"]');
+  const acctDockBtn = document.getElementById('nav-account-btn');
+  if (chatDockBtn) chatDockBtn.style.display = banned ? 'none' : '';
+  if (acctDockBtn) acctDockBtn.style.display = banned ? 'none' : '';
+  if (banned) {
+    clearBannedUserStats();
+    if (gatewayOverlay) gatewayOverlay.classList.add('unlocked');
+    if (typeof window.navigateRoute === 'function') {
+      const activeUrl = (typeof window.getActiveTabUrl === 'function') ? window.getActiveTabUrl() : '';
+      if (activeUrl && activeUrl !== 'ath://games') {
+        window.navigateRoute('ath://games');
+      }
+    }
   }
-  if (overlay) {
-    overlay.classList.add('active');
-  }
+}
+
+window.__ATHYX_IS_BANNED__ = () => isDeviceBanActive || Boolean(getStoredBanState());
+
+function showPermabanScreen(reason, uid, deviceId, banType = 'account') {
+  setStoredBanState(banType, reason, uid, deviceId);
+  clearBannedUserStats();
+  hidePermabanScreen();
   setAdminUIVisible(false);
   clearSavedSession();
   document.documentElement.classList.remove('auth-session-present');
+  if (gatewayOverlay) gatewayOverlay.classList.add('unlocked');
   try { signOut(auth).catch(() => {}); } catch (e) {}
+  applyBanRestrictionsUI();
+  if (typeof window.navigateRoute === 'function') {
+    window.navigateRoute('ath://games');
+  }
 }
 
 function hidePermabanScreen() {
@@ -322,8 +375,16 @@ function watchDeviceBan() {
   const deviceId = getOrCreateDeviceId();
   unsubDeviceBan = onSnapshot(doc(db, 'banned_devices', deviceId), (snap) => {
     if (snap.exists()) {
+      isDeviceBanActive = true;
       const d = snap.data() || {};
-      showPermabanScreen(d.reason || 'This device has been permanently banned from Athyx Network.', auth.currentUser?.uid || '', deviceId);
+      showPermabanScreen(d.reason || 'This device is banned. You can only play games.', auth.currentUser?.uid || '', deviceId, 'device');
+    } else {
+      isDeviceBanActive = false;
+      const stored = getStoredBanState();
+      if (stored && stored.type === 'device') {
+        clearStoredBanState();
+      }
+      applyBanRestrictionsUI();
     }
   }, () => {});
 }
@@ -345,8 +406,13 @@ function watchUserRoleAndBan(user) {
   unsubUserDoc = onSnapshot(doc(db, 'users', user.uid), (snap) => {
     const d = snap.exists() ? (snap.data() || {}) : {};
     if (d.banned === true && !isOwnerEmail) {
-      showPermabanScreen(d.banReason || 'Your account has been permanently banned from Athyx Network.', user.uid, deviceId);
+      showPermabanScreen(d.banReason || 'Your account is banned. You can only play games.', user.uid, deviceId, 'account');
       return;
+    }
+    const stored = getStoredBanState();
+    if (stored && stored.type === 'account' && (!stored.uid || stored.uid === user.uid)) {
+      clearStoredBanState();
+      applyBanRestrictionsUI();
     }
     const isAdmin = isOwnerEmail || d.role === 'admin';
     setAdminUIVisible(isAdmin);
@@ -526,6 +592,14 @@ async function handleFormSubmit(e) {
   if (isSignUpMode) {
     // --- SIGN UP FLOW ---
     try {
+      const deviceId = getOrCreateDeviceId();
+      const devBanSnap = await getDoc(doc(db, 'banned_devices', deviceId)).catch(() => null);
+      if ((devBanSnap && devBanSnap.exists()) || isDeviceBanActive || getStoredBanState()) {
+        showAlert('You are banned from creating an account. You can only play games.');
+        setFormLoading(false);
+        return;
+      }
+
       // 1. Check if username is already registered in usernames collection
       const usernameDocRef = doc(db, 'usernames', rawUsername.toLowerCase());
       const usernameSnap = await getDoc(usernameDocRef);
@@ -552,7 +626,6 @@ async function handleFormSubmit(e) {
       });
 
       // 6. Register user profile in Firestore users collection
-      const deviceId = getOrCreateDeviceId();
       await setDoc(doc(db, 'users', user.uid), {
         nickname: rawUsername,
         username: rawUsername,
@@ -586,9 +659,29 @@ async function handleFormSubmit(e) {
   } else {
     // --- LOG IN FLOW ---
     try {
+      const deviceId = getOrCreateDeviceId();
+      const devBanSnap = await getDoc(doc(db, 'banned_devices', deviceId)).catch(() => null);
+      if ((devBanSnap && devBanSnap.exists()) || isDeviceBanActive) {
+        showAlert('This device is banned. You can only play games.');
+        setFormLoading(false);
+        return;
+      }
+
       await setPersistence(auth, browserLocalPersistence).catch(() => {});
       const userCred = await signInWithEmailAndPassword(auth, email, password);
       const user = userCred.user;
+      const isOwnerEmail = (user.email || '').toLowerCase() === 'athyx@athyx-network.local';
+      const userSnap = await getDoc(doc(db, 'users', user.uid)).catch(() => null);
+      const userData = (userSnap && userSnap.exists()) ? (userSnap.data() || {}) : {};
+      if (userData.banned === true && !isOwnerEmail) {
+        showPermabanScreen(userData.banReason || 'Your account is banned. You can only play games.', user.uid, deviceId, 'account');
+        showAlert('This account is banned. You can only play games.');
+        setFormLoading(false);
+        return;
+      }
+      clearStoredBanState();
+      applyBanRestrictionsUI();
+
       const username = user.displayName || rawUsername;
       explicitLogout = false;
       savePersistCred(email, password);
@@ -658,6 +751,10 @@ window.__ATHYX_IS_AUTHENTICATED__ = () => {
 };
 
 window.__ATHYX_OPEN_AUTH__ = (targetRoute = null) => {
+  if (window.__ATHYX_IS_BANNED__()) {
+    applyBanRestrictionsUI();
+    return;
+  }
   pendingAuthRoute = targetRoute || null;
   setMode(false);
   document.documentElement.classList.remove('auth-session-present');
@@ -814,6 +911,7 @@ export function initAuth() {
   }
 
   watchDeviceBan();
+  applyBanRestrictionsUI();
 
   document.addEventListener('click', (e) => {
     if (userDropdownMenu && !userDropdownMenu.contains(e.target) && e.target !== userProfileBtn) {

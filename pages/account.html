@@ -534,6 +534,16 @@
   </div>
 
   <script>
+    try {
+      if (localStorage.getItem("athyx_banned_state")) {
+        localStorage.removeItem("athyx_game_stats");
+        localStorage.removeItem("athyx_points");
+        document.body.innerHTML = '<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:32px;text-align:center;color:#fff;font-family:inherit;"><i class="fa-solid fa-ban" style="font-size:32px;color:#ef4444;"></i><h2 style="margin:0;font-size:18px;">Account &amp; Statistics Disabled</h2><p style="margin:0;font-size:13.5px;color:#a1a1aa;max-width:380px;">You are banned and can only play games.</p></div>';
+        throw new Error("ATHYX_BANNED");
+      }
+    } catch (e) {
+      if (e && e.message === "ATHYX_BANNED") throw e;
+    }
     const STATS_KEY = "athyx_game_stats";
 
     function readUserSession() {

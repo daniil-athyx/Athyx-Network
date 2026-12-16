@@ -199,13 +199,94 @@ function clearSavedSession() {
   clearSessionCookie();
 }
 
-// Helper: Persistent Device ID (Required by firestore.rules validOwnProfile)
-function getOrCreateDeviceId() {
-  let id = localStorage.getItem('athyx_device_id');
-  if (!id || id.length < 5) {
-    id = 'dev_' + (crypto.randomUUID ? crypto.randomUUID() : (Math.random().toString(36).substring(2, 12) + Date.now().toString(36)));
-    localStorage.setItem('athyx_device_id', id);
+function collectDeviceSignals() {
+  const parts = [
+    navigator.platform || '',
+    String(navigator.hardwareConcurrency || ''),
+    String(navigator.deviceMemory || ''),
+    navigator.language || '',
+    (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (_) { return ''; } })(),
+    `${screen.width}x${screen.height}x${screen.colorDepth}`,
+    String(window.devicePixelRatio || 1)
+  ];
+  try {
+    const c = document.createElement('canvas');
+    c.width = 220;
+    c.height = 40;
+    const ctx = c.getContext('2d');
+    if (ctx) {
+      ctx.textBaseline = 'top';
+      ctx.font = '14px Arial, sans-serif';
+      ctx.fillStyle = '#f60';
+      ctx.fillRect(10, 4, 60, 20);
+      ctx.fillStyle = '#069';
+      ctx.fillText('AthyxDeviceFP!2026', 4, 8);
+      parts.push(c.toDataURL().slice(-64));
+    }
+  } catch (_) {}
+  try {
+    const glCanvas = document.createElement('canvas');
+    const gl = glCanvas.getContext('webgl') || glCanvas.getContext('experimental-webgl');
+    if (gl) {
+      const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+      if (dbg) {
+        parts.push(String(gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) || ''));
+        parts.push(String(gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) || ''));
+      } else {
+        parts.push(String(gl.getParameter(gl.RENDERER) || ''));
+      }
+    }
+  } catch (_) {}
+  return parts.join('|');
+}
+
+function fnv1aHex(str) {
+  let h1 = 0x811c9dc5;
+  let h2 = 0x01000193;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str.charCodeAt(i);
+    h1 ^= ch;
+    h1 = Math.imul(h1, 0x01000193) >>> 0;
+    h2 ^= (ch + i);
+    h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
   }
+  return h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0');
+}
+
+let cachedHardwareDeviceId = '';
+let hardwareIdPromise = null;
+
+async function computeHardwareDeviceId() {
+  if (cachedHardwareDeviceId) return cachedHardwareDeviceId;
+  if (hardwareIdPromise) return hardwareIdPromise;
+  hardwareIdPromise = (async () => {
+    const raw = collectDeviceSignals();
+    let hex = '';
+    try {
+      if (crypto && crypto.subtle) {
+        const bytes = new TextEncoder().encode(raw);
+        const digest = await crypto.subtle.digest('SHA-256', bytes);
+        hex = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
+      }
+    } catch (_) {}
+    if (!hex) hex = fnv1aHex(raw);
+    const id = `dev_${hex}`;
+    cachedHardwareDeviceId = id;
+    try { localStorage.setItem('athyx_device_id', id); } catch (_) {}
+    return id;
+  })();
+  return hardwareIdPromise;
+}
+
+// Deterministic hardware Device ID (stays identical across alt accounts & incognito/cleared storage)
+function getOrCreateDeviceId() {
+  if (cachedHardwareDeviceId) return cachedHardwareDeviceId;
+  const syncHex = fnv1aHex(collectDeviceSignals());
+  const stored = localStorage.getItem('athyx_device_id') || '';
+  const id = (stored && /^dev_[0-9a-f]{24}$/.test(stored)) ? stored : `dev_${syncHex}`;
+  cachedHardwareDeviceId = id;
+  try { localStorage.setItem('athyx_device_id', id); } catch (_) {}
+  computeHardwareDeviceId().catch(() => {});
   return id;
 }
 
@@ -416,7 +497,7 @@ function watchDeviceBan() {
   }, () => {});
 }
 
-function watchUserRoleAndBan(user) {
+async function watchUserRoleAndBan(user) {
   if (unsubUserDoc) {
     try { unsubUserDoc(); } catch (e) {}
     unsubUserDoc = null;
@@ -429,12 +510,21 @@ function watchUserRoleAndBan(user) {
   if (isOwnerEmail) {
     setAdminUIVisible(true);
   }
-  const deviceId = getOrCreateDeviceId();
+  const deviceId = await computeHardwareDeviceId().catch(() => getOrCreateDeviceId());
   unsubUserDoc = onSnapshot(doc(db, 'users', user.uid), (snap) => {
     const d = snap.exists() ? (snap.data() || {}) : {};
     if (d.banned === true && !isOwnerEmail) {
       showPermabanScreen(d.banReason || 'Your account is banned. You can only play games.', user.uid, deviceId, 'account');
       return;
+    }
+    if (snap.exists() && d.deviceId !== deviceId && d.nickname && d.username && d.role) {
+      updateDoc(doc(db, 'users', user.uid), {
+        nickname: d.nickname,
+        username: d.username,
+        role: d.role,
+        banned: Boolean(d.banned),
+        deviceId
+      }).catch(() => {});
     }
     const stored = getStoredBanState();
     if (stored && stored.type === 'account' && (!stored.uid || stored.uid === user.uid)) {
@@ -619,7 +709,7 @@ async function handleFormSubmit(e) {
   if (isSignUpMode) {
     // --- SIGN UP FLOW ---
     try {
-      const deviceId = getOrCreateDeviceId();
+      const deviceId = await computeHardwareDeviceId().catch(() => getOrCreateDeviceId());
       const devBanSnap = await getDoc(doc(db, 'banned_devices', deviceId)).catch(() => null);
       if ((devBanSnap && devBanSnap.exists()) || isDeviceBanActive || getStoredBanState()) {
         showAlert('You are banned from creating an account. You can only play games.');
@@ -686,7 +776,7 @@ async function handleFormSubmit(e) {
   } else {
     // --- LOG IN FLOW ---
     try {
-      const deviceId = getOrCreateDeviceId();
+      const deviceId = await computeHardwareDeviceId().catch(() => getOrCreateDeviceId());
       const devBanSnap = await getDoc(doc(db, 'banned_devices', deviceId)).catch(() => null);
       if ((devBanSnap && devBanSnap.exists()) || isDeviceBanActive) {
         showAlert('This device is banned. You can only play games.');
@@ -937,9 +1027,15 @@ export function initAuth() {
     };
   }
 
-  watchDeviceBan();
-  watchStoredAccountBan();
-  applyBanRestrictionsUI();
+  computeHardwareDeviceId().then(() => {
+    watchDeviceBan();
+    watchStoredAccountBan();
+    applyBanRestrictionsUI();
+  }).catch(() => {
+    watchDeviceBan();
+    watchStoredAccountBan();
+    applyBanRestrictionsUI();
+  });
 
   document.addEventListener('click', (e) => {
     if (userDropdownMenu && !userDropdownMenu.contains(e.target) && e.target !== userProfileBtn) {

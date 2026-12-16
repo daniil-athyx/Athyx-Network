@@ -440,10 +440,6 @@
           <span class="stat-val" id="statUsers">0</span>
         </div>
         <div class="stat-card">
-          <span class="stat-label">Online Now</span>
-          <span class="stat-val green" id="statOnline">0</span>
-        </div>
-        <div class="stat-card">
           <span class="stat-label">Admins</span>
           <span class="stat-val accent" id="statAdmins">0</span>
         </div>
@@ -462,27 +458,29 @@
         <div class="section-head" style="flex-wrap: wrap;">
           <div class="section-title"><i class="fa-solid fa-users"></i> All Users</div>
           <div class="filter-row">
-            <input type="text" class="admin-input" id="userSearchInput" placeholder="Search username or UUID..." style="min-width: 220px; padding: 7px 12px;" />
+            <input type="text" class="admin-input" id="userSearchInput" placeholder="Search username or Device ID..." style="min-width: 220px; padding: 7px 12px;" />
             <button class="filter-pill active" data-filter="all">All</button>
-            <button class="filter-pill" data-filter="online">Online</button>
             <button class="filter-pill" data-filter="admin">Admins</button>
             <button class="filter-pill" data-filter="banned">Banned</button>
+            <button class="btn btn-accent btn-sm" id="scanAltsBtn" type="button">
+              <i class="fa-solid fa-magnifying-glass"></i> Scan Alt Accounts
+            </button>
           </div>
         </div>
+        <div id="altScanResults" style="display:none;margin:0 0 14px;padding:12px 14px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.12);"></div>
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>User</th>
-                <th>UUID (Click to Copy)</th>
-                <th>Device ID</th>
+                <th>Device ID (Click to Copy)</th>
                 <th>Role</th>
                 <th>Status</th>
                 <th>Actions</th>
               </tr>
             </thead>
             <tbody id="usersTableBody">
-              <tr><td colspan="6" class="empty-msg">Loading users...</td></tr>
+              <tr><td colspan="5" class="empty-msg">Loading users...</td></tr>
             </tbody>
           </table>
         </div>
@@ -699,10 +697,52 @@
 
     function updateStats() {
       document.getElementById('statUsers').textContent = String(allUsers.length);
-      document.getElementById('statOnline').textContent = String(allUsers.filter(isRecentlyOnline).length);
       document.getElementById('statAdmins').textContent = String(allUsers.filter(u => u.role === 'admin' || (u.username || '').toLowerCase() === 'athyx').length);
       document.getElementById('statBanned').textContent = String(allUsers.filter(u => u.banned === true).length);
       document.getElementById('statDevices').textContent = String(allDevices.length);
+    }
+
+    function scanAltAccounts() {
+      const box = document.getElementById('altScanResults');
+      if (!box) return;
+      const groups = new Map();
+      for (const u of allUsers) {
+        const dev = (u.deviceId || '').trim();
+        if (!dev) continue;
+        if (!groups.has(dev)) groups.set(dev, []);
+        groups.get(dev).push(u);
+      }
+      const dupes = Array.from(groups.entries()).filter(([, list]) => list.length > 1);
+      box.style.display = 'block';
+      if (dupes.length === 0) {
+        box.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;"><span style="color:#4ade80;font-size:13px;font-weight:600;"><i class="fa-solid fa-check-circle"></i> No alt accounts found (no duplicate Device IDs).</span><button type="button" class="btn btn-sm" onclick="document.getElementById('altScanResults').style.display='none'">Close</button></div>`;
+        return;
+      }
+      const bannedDeviceIds = new Set(allDevices.map(d => d.id));
+      const itemsHtml = dupes.map(([dev, list]) => {
+        const isDevBanned = bannedDeviceIds.has(dev);
+        const namesHtml = list.map(u => {
+          const uname = escapeHtml(u.username || u.nickname || 'Unknown');
+          const banTag = u.banned === true ? ' <span class="role-badge status-banned" style="font-size:10px;padding:1px 6px;">Banned</span>' : '';
+          return `<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:6px;background:rgba(255,255,255,0.06);font-size:12px;"><strong>${uname}</strong>${banTag}</span>`;
+        }).join(' ');
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid rgba(255,255,255,0.08);">
+            <div style="display:flex;flex-direction:column;gap:5px;">
+              <div style="font-size:11.5px;color:#a1a1aa;">Shared Device ID: <span class="uuid-chip" data-copy="${escapeHtml(dev)}" title="Click to copy Device ID">${escapeHtml(dev)} <i class="fa-regular fa-copy"></i></span> (${list.length} accounts)</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">${namesHtml}</div>
+            </div>
+            <button class="btn btn-sm ${isDevBanned ? 'btn-green' : 'btn-danger'}" data-action="toggle-device-ban" data-uid="${escapeHtml(list[0].uid)}" data-username="${escapeHtml(list.map(x => x.username || x.nickname).join(', '))}" data-dev="${escapeHtml(dev)}" data-dev-banned="${isDevBanned}">
+              <i class="fa-solid ${isDevBanned ? 'fa-unlock' : 'fa-desktop'}"></i> ${isDevBanned ? 'Unban Device' : 'Device Ban All'}
+            </button>
+          </div>`;
+      }).join('');
+      box.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px;">
+          <span style="color:#f87171;font-size:13px;font-weight:700;"><i class="fa-solid fa-triangle-exclamation"></i> Found ${dupes.length} shared Device ID${dupes.length === 1 ? '' : 's'} (Possible Alt Accounts)</span>
+          <button type="button" class="btn btn-sm" onclick="document.getElementById('altScanResults').style.display='none'">Close</button>
+        </div>
+        ${itemsHtml}`;
     }
 
     function renderUsersTable() {
@@ -712,7 +752,6 @@
       const bannedDeviceIds = new Set(allDevices.map(d => d.id));
       const filtered = allUsers.filter(u => {
         const devBanned = Boolean(u.deviceId && bannedDeviceIds.has(u.deviceId));
-        if (activeFilter === 'online' && !isRecentlyOnline(u)) return false;
         if (activeFilter === 'admin' && u.role !== 'admin' && (u.username || '').toLowerCase() !== 'athyx') return false;
         if (activeFilter === 'banned' && u.banned !== true && !devBanned) return false;
         if (q) {
@@ -723,7 +762,7 @@
       });
 
       if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="empty-msg">No matching users found.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="5" class="empty-msg">No matching users found.</td></tr>';
         return;
       }
 
@@ -732,28 +771,22 @@
         const name = escapeHtml(rawName);
         const uid = escapeHtml(u.uid);
         const rawDev = (u.deviceId || '').trim();
-        const dev = escapeHtml(rawDev || '—');
         const safeRawDev = escapeHtml(rawDev);
         const isOwner = (u.username || '').toLowerCase() === 'athyx';
         const isAdmin = u.role === 'admin' || isOwner;
         const isBanned = u.banned === true;
         const isDeviceBanned = Boolean(rawDev && bannedDeviceIds.has(rawDev));
-        const onlineDot = isRecentlyOnline(u)
-          ? '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;margin-right:7px;"></span>'
-          : '<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:#3f3f46;margin-right:7px;"></span>';
 
         const statusBadges = [];
         if (isBanned) statusBadges.push('<span class="role-badge status-banned">Banned</span>');
         if (isDeviceBanned) statusBadges.push('<span class="role-badge status-banned">Device Banned</span>');
-        if (statusBadges.length === 0) statusBadges.push('<span class="role-badge status-active">Active</span>');
 
         return `
           <tr>
-            <td>${onlineDot}<strong>${name}</strong></td>
-            <td><span class="uuid-chip" data-copy="${uid}" title="Click to copy UUID">${uid} <i class="fa-regular fa-copy"></i></span></td>
-            <td><span style="font-family:monospace;font-size:11.5px;color:#71717a;">${dev}</span></td>
+            <td><strong>${name}</strong></td>
+            <td>${rawDev ? `<span class="uuid-chip" data-copy="${safeRawDev}" title="Click to copy Device ID">${safeRawDev} <i class="fa-regular fa-copy"></i></span>` : '<span style="color:#71717a;">—</span>'}</td>
             <td><span class="role-badge ${isOwner ? 'role-owner' : (isAdmin ? 'role-admin' : 'role-member')}">${isOwner ? 'Owner' : (isAdmin ? 'Admin' : escapeHtml(u.role || 'member'))}</span></td>
-            <td><div style="display:flex;gap:5px;flex-wrap:wrap;">${statusBadges.join('')}</div></td>
+            <td><div style="display:flex;gap:5px;flex-wrap:wrap;">${statusBadges.length ? statusBadges.join('') : '<span style="color:#71717a;font-size:12px;">—</span>'}</div></td>
             <td>
               <div class="row-actions">
                 ${!isOwner ? `
@@ -917,6 +950,7 @@
 
     // Event Bindings
     document.getElementById('userSearchInput').addEventListener('input', renderUsersTable);
+    document.getElementById('scanAltsBtn').addEventListener('click', scanAltAccounts);
 
     document.querySelectorAll('.filter-pill').forEach(btn => {
       btn.onclick = () => {

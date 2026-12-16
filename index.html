@@ -46,7 +46,7 @@
   <link rel="stylesheet" href="auth.css?v=10">
   <script src="js/themes.js?v=7"></script>
   <script src="js/cdn-config.js?v=1"></script>
-  <script type="module" src="js/auth.js?v=12"></script>
+  <script type="module" src="js/auth.js?v=13"></script>
 
   <!-- Scramjet and BareMux Proxy Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
@@ -1790,14 +1790,13 @@
       let url = (targetUrl || "").trim();
       if (!url) url = "ath://hometab";
 
-      let lower = url.toLowerCase();
+      const lower = url.toLowerCase();
       const isBanned = typeof window.__ATHYX_IS_BANNED__ === 'function' && window.__ATHYX_IS_BANNED__();
-      if (isBanned && lower !== 'ath://games') {
+      if (isBanned && (lower === 'ath://chat' || lower === 'ath://account' || lower === 'ath://admin')) {
         if (typeof showGlobalNotice === 'function') {
-          showGlobalNotice('Account / Device Banned', 'Banned users can only play games. Chat, Account, Statistics, Sign In, and Sign Up are disabled.');
+          showGlobalNotice('Account / Device Banned', 'Banned users cannot use Chat, Account, Statistics, Sign In, or Sign Up.');
         }
-        url = 'ath://games';
-        lower = 'ath://games';
+        return;
       }
       if (lower === 'ath://chat' || lower === 'ath://account') {
         const isAuthed = typeof window.__ATHYX_IS_AUTHENTICATED__ === 'function'

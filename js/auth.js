@@ -292,6 +292,7 @@ function setAdminUIVisible(isAdmin) {
 
 const BAN_STORAGE_KEY = 'athyx_banned_state';
 let isDeviceBanActive = false;
+let unsubStoredAccountBan = null;
 
 function getStoredBanState() {
   try {
@@ -338,11 +339,31 @@ function applyBanRestrictionsUI() {
     if (gatewayOverlay) gatewayOverlay.classList.add('unlocked');
     if (typeof window.navigateRoute === 'function') {
       const activeUrl = (typeof window.getActiveTabUrl === 'function') ? window.getActiveTabUrl() : '';
-      if (activeUrl && activeUrl !== 'ath://games') {
+      if (activeUrl === 'ath://chat' || activeUrl === 'ath://account' || activeUrl === 'ath://admin') {
         window.navigateRoute('ath://games');
       }
     }
   }
+}
+
+function watchStoredAccountBan() {
+  if (unsubStoredAccountBan) {
+    try { unsubStoredAccountBan(); } catch (e) {}
+    unsubStoredAccountBan = null;
+  }
+  const stored = getStoredBanState();
+  if (!stored || stored.type !== 'account' || !stored.uid) return;
+  unsubStoredAccountBan = onSnapshot(doc(db, 'users', stored.uid), (snap) => {
+    const d = snap.exists() ? (snap.data() || {}) : {};
+    if (!snap.exists() || d.banned !== true) {
+      clearStoredBanState();
+      if (unsubStoredAccountBan) {
+        try { unsubStoredAccountBan(); } catch (e) {}
+        unsubStoredAccountBan = null;
+      }
+      applyBanRestrictionsUI();
+    }
+  }, () => {});
 }
 
 window.__ATHYX_IS_BANNED__ = () => isDeviceBanActive || Boolean(getStoredBanState());
@@ -357,8 +378,14 @@ function showPermabanScreen(reason, uid, deviceId, banType = 'account') {
   if (gatewayOverlay) gatewayOverlay.classList.add('unlocked');
   try { signOut(auth).catch(() => {}); } catch (e) {}
   applyBanRestrictionsUI();
+  if (banType === 'account' && uid) {
+    watchStoredAccountBan();
+  }
   if (typeof window.navigateRoute === 'function') {
-    window.navigateRoute('ath://games');
+    const activeUrl = (typeof window.getActiveTabUrl === 'function') ? window.getActiveTabUrl() : '';
+    if (activeUrl === 'ath://chat' || activeUrl === 'ath://account' || activeUrl === 'ath://admin') {
+      window.navigateRoute('ath://games');
+    }
   }
 }
 
@@ -911,6 +938,7 @@ export function initAuth() {
   }
 
   watchDeviceBan();
+  watchStoredAccountBan();
   applyBanRestrictionsUI();
 
   document.addEventListener('click', (e) => {

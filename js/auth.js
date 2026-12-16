@@ -625,17 +625,6 @@ function unlockGateway(user) {
     gatewayOverlay.classList.add('unlocked');
   }
 
-  // If school disguise is open, unlock it automatically
-  if (typeof window.unlockSchoolDisguise === 'function') {
-    try { window.unlockSchoolDisguise(); } catch(e) {}
-  } else {
-    const disguise = document.getElementById("school-disguise-site");
-    if (disguise) {
-      disguise.classList.add("unlocked");
-      setTimeout(() => { disguise.style.display = "none"; }, 300);
-    }
-  }
-
   // Update navbar user pill
   if (userProfileName) {
     userProfileName.textContent = username;

@@ -61,6 +61,30 @@ html.auth-session-present .auth-gateway-overlay {
   animation: authCardEnter 0.35s ease both;
 }
 
+.auth-close-btn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.8);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.auth-close-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+  border-color: rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+}
+
 .auth-card:hover {
   border-color: var(--border-hover, rgba(255, 255, 255, 0.22));
   box-shadow: var(--shadow-glow, 0 18px 44px var(--accent-dim));

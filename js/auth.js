@@ -652,7 +652,38 @@ function unlockGateway(user) {
   setTimeout(() => backupFirebaseAuthToken(auth.currentUser || user), 400);
   startGlobalPresenceHeartbeat();
   setFormLoading(false);
+
+  if (pendingAuthRoute) {
+    const dest = pendingAuthRoute;
+    pendingAuthRoute = null;
+    if (typeof window.navigateRoute === 'function') {
+      window.navigateRoute(dest);
+    }
+  }
 }
+
+let pendingAuthRoute = null;
+
+window.__ATHYX_IS_AUTHENTICATED__ = () => {
+  return Boolean(currentUser || readSavedSession());
+};
+
+window.__ATHYX_OPEN_AUTH__ = (targetRoute = null) => {
+  pendingAuthRoute = targetRoute || null;
+  setMode(false);
+  document.documentElement.classList.remove('auth-session-present');
+  if (gatewayOverlay) {
+    gatewayOverlay.classList.remove('unlocked');
+  }
+  setTimeout(() => usernameInput?.focus(), 120);
+};
+
+window.__ATHYX_CLOSE_AUTH__ = () => {
+  pendingAuthRoute = null;
+  if (gatewayOverlay) {
+    gatewayOverlay.classList.add('unlocked');
+  }
+};
 
 // Allow child pages (like account) to trigger logout
 window.__ATHYX_LOGOUT__ = () => {
@@ -674,19 +705,22 @@ window.__ATHYX_OPEN_REAUTH__ = (message) => {
   setTimeout(() => passwordInput?.focus(), 150);
 };
 
-// Lock UI when not authenticated
+// Keep main site accessible when not signed in; auth modal only opens for Chat / Account
 function lockGateway() {
   currentUser = null;
   clearSavedSession();
   document.documentElement.classList.remove('auth-session-present');
   if (gatewayOverlay) {
-    gatewayOverlay.classList.remove('unlocked');
+    gatewayOverlay.classList.add('unlocked');
   }
   if (userProfileName) {
     userProfileName.textContent = 'Account';
   }
   if (userDropdownMenu) {
     userDropdownMenu.classList.remove('show');
+  }
+  if (explicitLogout && typeof window.navigateRoute === 'function') {
+    window.navigateRoute('ath://home');
   }
   setFormLoading(false);
 }
@@ -736,6 +770,16 @@ export function initAuth() {
   if (tabSignInBtn) tabSignInBtn.onclick = () => setMode(false);
   if (tabSignUpBtn) tabSignUpBtn.onclick = () => setMode(true);
   if (toggleLink) toggleLink.onclick = () => setMode(!isSignUpMode);
+
+  const authCloseBtn = document.getElementById('authCloseBtn');
+  if (authCloseBtn) {
+    authCloseBtn.onclick = () => window.__ATHYX_CLOSE_AUTH__();
+  }
+  if (gatewayOverlay) {
+    gatewayOverlay.addEventListener('click', (e) => {
+      if (e.target === gatewayOverlay) window.__ATHYX_CLOSE_AUTH__();
+    });
+  }
 
   // Form submit
   if (authForm) authForm.onsubmit = handleFormSubmit;

@@ -43,10 +43,10 @@
     rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link rel="stylesheet" href="themes.css?v=6">
-  <link rel="stylesheet" href="auth.css?v=9">
+  <link rel="stylesheet" href="auth.css?v=10">
   <script src="js/themes.js?v=7"></script>
   <script src="js/cdn-config.js?v=1"></script>
-  <script type="module" src="js/auth.js?v=10"></script>
+  <script type="module" src="js/auth.js?v=11"></script>
 
   <!-- Scramjet and BareMux Proxy Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
@@ -1559,9 +1559,12 @@
     </div>
   </div>
 
-  <!-- Athyx Network Mandatory Auth Gateway -->
-  <div id="athyx-auth-gateway" class="auth-gateway-overlay">
+  <!-- Athyx Network Auth Modal (Shown only for Chat / Account) -->
+  <div id="athyx-auth-gateway" class="auth-gateway-overlay unlocked">
     <div class="auth-card">
+      <button type="button" class="auth-close-btn" id="authCloseBtn" title="Close" aria-label="Close sign in">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
       <div class="auth-brand">
         <h1 class="auth-title">Athyx Network</h1>
       </div>
@@ -2233,6 +2236,15 @@
       if (!url) url = "ath://hometab";
 
       const lower = url.toLowerCase();
+      if (lower === 'ath://chat' || lower === 'ath://account') {
+        const isAuthed = typeof window.__ATHYX_IS_AUTHENTICATED__ === 'function'
+          ? window.__ATHYX_IS_AUTHENTICATED__()
+          : Boolean(localStorage.getItem('athyx_user'));
+        if (!isAuthed && typeof window.__ATHYX_OPEN_AUTH__ === 'function') {
+          window.__ATHYX_OPEN_AUTH__(lower);
+          return;
+        }
+      }
       if (lower.includes("supertuxkart")) {
         showGlobalNotice("SuperTuxKart", "Please use an offline account for this game.");
       }

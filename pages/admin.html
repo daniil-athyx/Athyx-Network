@@ -533,6 +533,28 @@
           </div>
         </div>
       </section>
+
+      <!-- Admin Action Log -->
+      <section class="glass-panel">
+        <div class="section-head">
+          <div class="section-title"><i class="fa-solid fa-clipboard-list"></i> Admin Action Log</div>
+        </div>
+        <div class="table-wrap list-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Admin</th>
+                <th>Action</th>
+                <th>Target</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody id="adminLogsBody">
+              <tr><td colspan="4" class="empty-msg">No admin actions logged yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -552,6 +574,7 @@
     import {
       getFirestore,
       collection,
+      addDoc,
       doc,
       getDoc,
       getDocs,
@@ -595,10 +618,63 @@
     let allUsers = [];
     let allDevices = [];
     let allMessages = [];
+    let allLogs = [];
     let activeFilter = 'all';
     let currentAdminUid = '';
+    let currentAdminName = 'Admin';
     let currentIsOwner = false;
     let listenersStarted = false;
+
+    async function recordAdminLog(action, targetName, targetUid = '', details = '') {
+      try {
+        await addDoc(collection(db, 'admin_logs'), {
+          adminUid: currentAdminUid,
+          adminName: currentAdminName || 'Admin',
+          action,
+          targetName: String(targetName || targetUid || 'Unknown'),
+          targetUid: String(targetUid || ''),
+          details: String(details || ''),
+          createdAt: serverTimestamp()
+        });
+      } catch (err) {
+        console.warn('[Admin Log] Failed to write log:', err);
+      }
+    }
+
+    function formatLogTime(ts) {
+      try {
+        const d = ts?.toDate ? ts.toDate() : null;
+        if (!d) return 'Just now';
+        return d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      } catch (_) {
+        return '—';
+      }
+    }
+
+    function renderAdminLogs() {
+      const tbody = document.getElementById('adminLogsBody');
+      if (!tbody) return;
+      if (allLogs.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="empty-msg">No admin actions logged yet.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = allLogs.map(log => {
+        const act = String(log.action || 'Action');
+        const isDanger = /ban/i.test(act) && !/unban/i.test(act);
+        const isGood = /unban|grant/i.test(act);
+        const badgeCls = isDanger ? 'badge-ban' : (isGood ? 'badge-online' : 'badge-admin');
+        const targetText = log.targetName && log.targetUid && log.targetName !== log.targetUid
+          ? `${escapeHtml(log.targetName)} <span class="mono" style="opacity:0.7;">(${escapeHtml(log.targetUid.slice(0, 8))}…)</span>`
+          : escapeHtml(log.targetName || log.targetUid || '—');
+        return `
+          <tr>
+            <td><strong>${escapeHtml(log.adminName || 'Admin')}</strong></td>
+            <td><span class="badge ${badgeCls}">${escapeHtml(act)}</span></td>
+            <td>${targetText}</td>
+            <td style="color:#a1a1aa;font-size:12px;">${escapeHtml(formatLogTime(log.createdAt))}</td>
+          </tr>`;
+      }).join('');
+    }
 
     function showToast(msg) {
       toastEl.textContent = msg;
@@ -748,6 +824,7 @@
         const data = snap.data() || {};
         const updates = makeBanned ? { banned: true, online: false } : { banned: false };
         await updateDoc(userRef, updates);
+        await recordAdminLog(makeBanned ? 'Account Ban' : 'Account Unban', data.username || data.nickname || cleanId, cleanId);
         showToast(makeBanned
           ? `Banned account ${data.username || cleanId}.`
           : `Unbanned account ${data.username || cleanId}.`);
@@ -769,9 +846,11 @@
             bannedBy: currentAdminUid,
             bannedAt: serverTimestamp()
           });
+          await recordAdminLog('Device Ban', username || cleanDev, uid || cleanDev, cleanDev);
           showToast(`Device banned (${username || cleanDev}).`);
         } else {
           await deleteDoc(doc(db, 'banned_devices', cleanDev));
+          await recordAdminLog('Device Unban', username || cleanDev, uid || cleanDev, cleanDev);
           showToast(`Unbanned device (${username || cleanDev}).`);
         }
       } catch (err) {
@@ -797,6 +876,7 @@
         await updateDoc(userRef, {
           role: makeAdmin ? 'admin' : 'member'
         });
+        await recordAdminLog(makeAdmin ? 'Grant Admin' : 'Revoke Admin', data.username || data.nickname || cleanUid, cleanUid);
         showToast(makeAdmin
           ? `Granted Admin Dashboard to ${data.username || cleanUid}!`
           : `Revoked Admin from ${data.username || cleanUid}.`);
@@ -828,6 +908,11 @@
         allMessages = snap.docs.map(d => ({ id: d.id, ...(d.data() || {}) }));
         renderChatMod();
       });
+
+      onSnapshot(query(collection(db, 'admin_logs'), orderBy('createdAt', 'desc'), limit(100)), (snap) => {
+        allLogs = snap.docs.map(d => ({ id: d.id, ...(d.data() || {}) }));
+        renderAdminLogs();
+      }, (err) => console.warn('[Admin Log] Listener error:', err));
     }
 
     // Event Bindings
@@ -916,6 +1001,13 @@
       }
 
       currentAdminUid = user.uid;
+      try {
+        const meSnap = await getDoc(doc(db, 'users', user.uid));
+        const meData = meSnap.exists() ? (meSnap.data() || {}) : {};
+        currentAdminName = user.displayName || meData.username || meData.nickname || (user.email ? user.email.split('@')[0] : 'Admin');
+      } catch (_) {
+        currentAdminName = user.displayName || (user.email ? user.email.split('@')[0] : 'Admin');
+      }
       currentIsOwner = isOwner;
       if (isOwner) {
         updateDoc(doc(db, 'users', user.uid), { role: 'owner' }).catch(() => {});

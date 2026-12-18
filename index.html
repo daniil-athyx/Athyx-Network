@@ -1391,8 +1391,7 @@
           const wispUrl = currentSavedWisp || (typeof _CONFIG !== 'undefined' ? _CONFIG.wispurl : cleanDefaultWisp);
           const adblockEnabled = localStorage.getItem('adblockEnabled') === 'true';
           const savedUserAgent = (localStorage.getItem('athyx_proxy_useragent') || '').trim();
-          const savedDnsUrl = (localStorage.getItem('athyx_proxy_dns') || '').trim();
-          const configMessage = { type: "config", wispurl: wispUrl, adblock: adblockEnabled, userAgent: savedUserAgent, dnsUrl: savedDnsUrl };
+          const configMessage = { type: "config", wispurl: wispUrl, adblock: adblockEnabled, userAgent: savedUserAgent };
           if (navigator.serviceWorker.controller) {
             navigator.serviceWorker.controller.postMessage(configMessage);
           }
@@ -2173,17 +2172,6 @@
         } else if (navigator.serviceWorker && navigator.serviceWorker.ready) {
           navigator.serviceWorker.ready.then(reg => {
             if (reg.active) reg.active.postMessage({ type: "config", userAgent: newUa });
-          }).catch(() => {});
-        }
-      } else if (event.data.action === "athyx_dns_change") {
-        const newDns = typeof event.data.dnsUrl === "string" ? event.data.dnsUrl.trim() : "";
-        if (newDns) localStorage.setItem("athyx_proxy_dns", newDns);
-        else localStorage.removeItem("athyx_proxy_dns");
-        if (navigator.serviceWorker && navigator.serviceWorker.controller) {
-          navigator.serviceWorker.controller.postMessage({ type: "config", dnsUrl: newDns });
-        } else if (navigator.serviceWorker && navigator.serviceWorker.ready) {
-          navigator.serviceWorker.ready.then(reg => {
-            if (reg.active) reg.active.postMessage({ type: "config", dnsUrl: newDns });
           }).catch(() => {});
         }
       } else if (event.data.action === "athyx_wisp_change" && event.data.wispurl) {

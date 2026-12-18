@@ -2078,10 +2078,32 @@
 
     // DevTools Console Button (Eruda via jsDelivr)
     const consoleBtn = document.getElementById("console-btn");
+    function hideErudaEntryBtn(win) {
+      try {
+        const doc = win.document;
+        if (win.eruda && win.eruda._entryBtn && typeof win.eruda._entryBtn.hide === "function") {
+          win.eruda._entryBtn.hide();
+        }
+        const host = doc.getElementById("eruda");
+        const roots = [doc];
+        if (host && host.shadowRoot) roots.push(host.shadowRoot);
+        for (const r of roots) {
+          const btn = r.querySelector(".eruda-entry-btn");
+          if (btn) btn.style.setProperty("display", "none", "important");
+          if (!r.getElementById?.("athyx-hide-eruda-entry")) {
+            const st = doc.createElement("style");
+            st.id = "athyx-hide-eruda-entry";
+            st.textContent = ".eruda-entry-btn{display:none!important;visibility:hidden!important;pointer-events:none!important;}";
+            (r === doc ? (doc.head || doc.documentElement) : r).appendChild(st);
+          }
+        }
+      } catch (_) {}
+    }
     function toggleErudaInWindow(win) {
       if (!win || !win.document) return false;
       const doc = win.document;
       if (win.eruda) {
+        hideErudaEntryBtn(win);
         if (win.__athyxErudaVisible) {
           win.eruda.hide();
           win.__athyxErudaVisible = false;
@@ -2099,6 +2121,11 @@
         win.__athyxErudaLoading = false;
         if (win.eruda) {
           win.eruda.init();
+          hideErudaEntryBtn(win);
+          if (typeof win.eruda.on === "function") {
+            win.eruda.on("hide", () => { win.__athyxErudaVisible = false; hideErudaEntryBtn(win); });
+            win.eruda.on("show", () => { win.__athyxErudaVisible = true; hideErudaEntryBtn(win); });
+          }
           win.eruda.show();
           win.__athyxErudaVisible = true;
         }

@@ -1241,6 +1241,13 @@
         <button class="nav-app-btn dock-item" id="nav-account-btn" data-tab="account" onclick="navigateRoute('ath://account')" title="Account">
           <i class="fa-solid fa-user"></i>
         </button>
+        <div class="nav-app-divider"></div>
+        <button class="nav-app-btn dock-item" id="console-btn" title="DevTools Console">
+          <i class="fa-solid fa-terminal"></i>
+        </button>
+        <button class="nav-app-btn dock-item" id="fullscreen-btn" title="Fullscreen">
+          <i class="fa-solid fa-expand" id="fullscreen-icon"></i>
+        </button>
       </div>
     </div>
 
@@ -2049,6 +2056,76 @@
         }
       }
     };
+
+    // Fullscreen Button
+    const fullscreenBtn = document.getElementById("fullscreen-btn");
+    const fullscreenIcon = document.getElementById("fullscreen-icon");
+    if (fullscreenBtn) {
+      fullscreenBtn.onclick = () => {
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+          return;
+        }
+        const activeTab = getActiveTab();
+        const targetEl = (activeTab && activeTab.frame) ? activeTab.frame : document.documentElement;
+        if (targetEl && typeof targetEl.requestFullscreen === "function") {
+          targetEl.requestFullscreen().catch(() => {
+            document.documentElement.requestFullscreen().catch(() => {});
+          });
+        }
+      };
+      document.addEventListener("fullscreenchange", () => {
+        if (fullscreenIcon) {
+          fullscreenIcon.className = document.fullscreenElement ? "fa-solid fa-compress" : "fa-solid fa-expand";
+        }
+      });
+    }
+
+    // DevTools Console Button (Eruda via jsDelivr)
+    const consoleBtn = document.getElementById("console-btn");
+    function toggleErudaInWindow(win) {
+      if (!win || !win.document) return false;
+      const doc = win.document;
+      if (win.eruda) {
+        if (win.__athyxErudaVisible) {
+          win.eruda.hide();
+          win.__athyxErudaVisible = false;
+        } else {
+          win.eruda.show();
+          win.__athyxErudaVisible = true;
+        }
+        return true;
+      }
+      if (win.__athyxErudaLoading) return true;
+      win.__athyxErudaLoading = true;
+      const s = doc.createElement("script");
+      s.src = "https://cdn.jsdelivr.net/npm/eruda";
+      s.onload = () => {
+        win.__athyxErudaLoading = false;
+        if (win.eruda) {
+          win.eruda.init();
+          win.eruda.show();
+          win.__athyxErudaVisible = true;
+        }
+      };
+      s.onerror = () => {
+        win.__athyxErudaLoading = false;
+      };
+      (doc.body || doc.documentElement).appendChild(s);
+      return true;
+    }
+    if (consoleBtn) {
+      consoleBtn.onclick = () => {
+        const activeTab = getActiveTab();
+        try {
+          if (activeTab && activeTab.frame && activeTab.frame.contentWindow && activeTab.frame.contentWindow.document) {
+            toggleErudaInWindow(activeTab.frame.contentWindow);
+            return;
+          }
+        } catch (_) {}
+        toggleErudaInWindow(window);
+      };
+    }
 
     // Address Bar Interactive Browser-like Behaviors
     addressBar.addEventListener("focus", () => {

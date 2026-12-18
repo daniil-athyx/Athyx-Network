@@ -230,7 +230,7 @@ const FALLBACK_WISPS = [
     "wss://studynestlab.org/sb/w/",
     "wss://wisp.plutoniumnet.work/"
 ];
-const BROKEN_TLS_WISPS = ["girlspreples.org", "wisp.mercurywork.shop", "akmalsunriseschool.com"];
+const BROKEN_TLS_WISPS = ["wisp.mercurywork.shop", "akmalsunriseschool.com"];
 function sanitizeWispUrl(url) {
     if (!url || typeof url !== 'string') return '';
     return BROKEN_TLS_WISPS.some(bad => url.includes(bad)) ? FALLBACK_WISPS[0] : url;

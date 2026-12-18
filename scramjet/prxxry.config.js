@@ -21,7 +21,6 @@ const DEAD_WISP_PATTERNS = [
   "kidsprepglade.org",
   "new-server.baylib.top",
   "gointospace.app",
-  "girlspreples.org",
   "wisp.mercurywork.shop",
   "akmalsunriseschool.com"
 ];

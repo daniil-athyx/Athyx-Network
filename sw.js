@@ -499,6 +499,7 @@ async function loadPersistedSwConfig() {
                 if (saved.wispurl && !wispConfig.wispurl) wispConfig.wispurl = sanitizeWispUrl(saved.wispurl);
                 if (typeof saved.adblock === 'boolean' && typeof wispConfig.adblock !== 'boolean') wispConfig.adblock = saved.adblock;
                 if (typeof saved.userAgent === 'string' && !wispConfig.userAgent) wispConfig.userAgent = saved.userAgent;
+                if (typeof saved.dnsUrl === 'string' && !wispConfig.dnsUrl) wispConfig.dnsUrl = saved.dnsUrl;
             }
         }
     } catch (_) {}
@@ -510,9 +511,48 @@ async function savePersistedSwConfig() {
         await cache.put('/__athyx_sw_config__', new Response(JSON.stringify({
             wispurl: wispConfig.wispurl || '',
             adblock: !!wispConfig.adblock,
-            userAgent: wispConfig.userAgent || ''
+            userAgent: wispConfig.userAgent || '',
+            dnsUrl: wispConfig.dnsUrl || ''
         }), { headers: { 'content-type': 'application/json' } }));
     } catch (_) {}
+}
+
+const dohCache = new Map();
+const DOH_CACHE_TTL_MS = 5 * 60 * 1000;
+
+async function checkDohBlocked(hostname) {
+    const dohUrl = (wispConfig.dnsUrl || '').trim();
+    if (!dohUrl || !hostname) return false;
+    try {
+        const dohHost = new URL(dohUrl).hostname;
+        if (hostname === dohHost) return false;
+    } catch (_) {
+        return false;
+    }
+    const cacheKey = `${dohUrl}|${hostname}`;
+    const cached = dohCache.get(cacheKey);
+    if (cached && (Date.now() - cached.ts < DOH_CACHE_TTL_MS)) {
+        return cached.blocked;
+    }
+    try {
+        const client = await ensureBareClient();
+        const sep = dohUrl.includes('?') ? '&' : '?';
+        const queryUrl = `${dohUrl}${sep}name=${encodeURIComponent(hostname)}&type=A`;
+        const res = await client.fetch(queryUrl, {
+            method: 'GET',
+            headers: { 'accept': 'application/dns-json' }
+        });
+        if (!res || !res.ok) return false;
+        const json = await res.json();
+        const answers = Array.isArray(json.Answer) ? json.Answer : [];
+        const isSinkhole = answers.some(a => a && (a.data === '0.0.0.0' || a.data === '::' || a.data === '127.0.0.1'));
+        const isNx = json.Status === 3;
+        const blocked = isSinkhole || isNx;
+        dohCache.set(cacheKey, { blocked, ts: Date.now() });
+        return blocked;
+    } catch (_) {
+        return false;
+    }
 }
 
 loadPersistedSwConfig();
@@ -587,6 +627,11 @@ self.addEventListener("message", ({ data }) => {
         if (data.hasOwnProperty('userAgent')) {
             wispConfig.userAgent = typeof data.userAgent === 'string' ? data.userAgent.trim() : '';
         }
+        if (data.hasOwnProperty('dnsUrl')) {
+            const nextDns = typeof data.dnsUrl === 'string' ? data.dnsUrl.trim() : '';
+            if (nextDns !== wispConfig.dnsUrl) dohCache.clear();
+            wispConfig.dnsUrl = nextDns;
+        }
         savePersistedSwConfig();
     }
 });
@@ -621,6 +666,15 @@ scramjet.addEventListener("request", async (e) => {
 
         // Ensure BareClient singleton with connection deduplication
         await ensureBareClient();
+
+        if (wispConfig.dnsUrl) {
+            try {
+                const targetHost = new URL(e.url).hostname;
+                if (await checkDohBlocked(targetHost)) {
+                    return new Response('Blocked by DNS-over-HTTPS resolver', { status: 403 });
+                }
+            } catch (_) {}
+        }
 
         // Only rewrite Referer/Origin for neal.fun (Infinite Craft) or if proxy origin leaked;
         // leave Scramjet's native requestHeaders and body untouched for Google/reCAPTCHA/Twitch/etc.

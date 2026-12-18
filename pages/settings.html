@@ -1311,6 +1311,37 @@
             </div>
           </div>
 
+          <!-- DNS-over-HTTPS (DoH) Switcher -->
+          <div class="setting-row" style="flex-direction: column; align-items: stretch; gap: 12px;"
+            data-search-keys="proxy dns doh resolver cloudflare google adguard quad9 nameserver">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+              <div class="setting-info">
+                <span class="setting-title">DNS Resolver (DNS-over-HTTPS)</span>
+                <span class="setting-desc" id="activeDnsSubtitle">Using WISP server default DNS.</span>
+              </div>
+              <div class="setting-control">
+                <select class="select-input" id="dnsPresetSelect" onchange="onDnsPresetChange(this.value)">
+                  <option value="default">Default (WISP Server DNS)</option>
+                  <option value="cloudflare">Cloudflare (1.1.1.1)</option>
+                  <option value="cloudflare_sec">Cloudflare Security (Malware Block)</option>
+                  <option value="google">Google Public DNS (8.8.8.8)</option>
+                  <option value="adguard">AdGuard DNS (Ad &amp; Tracker Block)</option>
+                  <option value="quad9">Quad9 (9.9.9.9 Security)</option>
+                  <option value="custom">Custom DoH URL...</option>
+                </select>
+              </div>
+            </div>
+            <div class="wisp-custom-row">
+              <input type="text" id="customDnsInput" class="wisp-custom-input"
+                placeholder="https://cloudflare-dns.com/dns-query (leave blank for default)..."
+                autocomplete="off" spellcheck="false"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();applyCustomDns();}">
+              <button class="btn-action btn-secondary" onclick="applyCustomDns()" style="white-space: nowrap;">
+                <i class="fa-solid fa-check"></i> Apply
+              </button>
+            </div>
+          </div>
+
           <!-- Add Custom WISP Server -->
           <div class="setting-row" style="flex-direction: column; align-items: stretch; gap: 12px;"
             data-search-keys="proxy wisp custom server add wss url">
@@ -2385,6 +2416,7 @@
       // Pre-sync Ad Blocker, User-Agent, and WISP list on load
       initProxyAdblockUI();
       initProxyUserAgentUI();
+      initProxyDnsUI();
       loadProxyWispServers();
     });
 
@@ -2495,6 +2527,91 @@
         sub.textContent = saved
           ? `Active: ${label && sel.value !== "custom" ? label : (saved.length > 68 ? saved.slice(0, 68) + "…" : saved)}`
           : "Using your browser's default User-Agent.";
+      }
+    }
+
+    /* ==========================================================================
+       Proxy DNS-over-HTTPS (DoH) Switcher
+       ========================================================================== */
+    const DNS_STORAGE_KEY = "athyx_proxy_dns";
+    const DNS_PRESETS = {
+      default: "",
+      cloudflare: "https://cloudflare-dns.com/dns-query",
+      cloudflare_sec: "https://security.cloudflare-dns.com/dns-query",
+      google: "https://dns.google/resolve",
+      adguard: "https://dns.adguard-dns.com/dns-query",
+      quad9: "https://dns.quad9.net:5053/dns-query"
+    };
+
+    function saveAndSyncDns(dnsUrl, label = "") {
+      const clean = (dnsUrl || "").trim();
+      if (clean && !/^https?:\/\//i.test(clean)) {
+        if (typeof showToast === "function") showToast("DoH URL must start with https:// or http://");
+        return;
+      }
+      if (clean) localStorage.setItem(DNS_STORAGE_KEY, clean);
+      else localStorage.removeItem(DNS_STORAGE_KEY);
+
+      const input = document.getElementById("customDnsInput");
+      if (input) input.value = clean;
+
+      const sub = document.getElementById("activeDnsSubtitle");
+      if (sub) {
+        sub.textContent = clean
+          ? `Active: ${label || clean}`
+          : "Using WISP server default DNS.";
+      }
+
+      try {
+        if (window.parent && window.parent !== window) {
+          window.parent.postMessage({ action: "athyx_dns_change", dnsUrl: clean }, "*");
+        }
+      } catch (_) {}
+
+      if (typeof showToast === "function") {
+        showToast(clean ? `DNS set to ${label || "Custom DoH"}` : "DNS reset to WISP Server Default");
+      }
+    }
+
+    function onDnsPresetChange(presetKey) {
+      if (presetKey === "custom") {
+        const input = document.getElementById("customDnsInput");
+        if (input) input.focus();
+        return;
+      }
+      const dnsUrl = DNS_PRESETS[presetKey] ?? "";
+      const sel = document.getElementById("dnsPresetSelect");
+      const label = sel ? sel.options[sel.selectedIndex]?.textContent : "";
+      saveAndSyncDns(dnsUrl, label);
+    }
+
+    function applyCustomDns() {
+      const input = document.getElementById("customDnsInput");
+      if (!input) return;
+      const val = input.value.trim();
+      const sel = document.getElementById("dnsPresetSelect");
+      if (sel) {
+        const matched = Object.keys(DNS_PRESETS).find(k => DNS_PRESETS[k] === val);
+        sel.value = matched || (val ? "custom" : "default");
+      }
+      saveAndSyncDns(val, val ? "Custom DoH" : "WISP Server Default");
+    }
+
+    function initProxyDnsUI() {
+      const saved = (localStorage.getItem(DNS_STORAGE_KEY) || "").trim();
+      const input = document.getElementById("customDnsInput");
+      const sel = document.getElementById("dnsPresetSelect");
+      const sub = document.getElementById("activeDnsSubtitle");
+      if (input) input.value = saved;
+      if (sel) {
+        const matched = Object.keys(DNS_PRESETS).find(k => DNS_PRESETS[k] === saved);
+        sel.value = matched || (saved ? "custom" : "default");
+      }
+      if (sub) {
+        const label = sel && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].textContent : "";
+        sub.textContent = saved
+          ? `Active: ${label && sel.value !== "custom" ? label : saved}`
+          : "Using WISP server default DNS.";
       }
     }
 
